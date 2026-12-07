@@ -1,30 +1,58 @@
 create table if not exists public.projects (
-  id uuid primary key default gen_random_uuid(),
+  id text primary key,
   title text not null,
-  description text default '',
+  year text default '2026',
   image text default '',
-  position integer not null default 0,
-  created_at timestamptz default now()
+  video text,
+  position integer not null default 0
+);
+
+create table if not exists public.site_content (
+  id integer primary key check (id = 1),
+  data jsonb not null default '{}'::jsonb
 );
 
 alter table public.projects enable row level security;
+alter table public.site_content enable row level security;
 
-create policy "Public can view projects"
-on public.projects for select
-using (true);
+drop policy if exists "Public read projects" on public.projects;
+create policy "Public read projects"
+on public.projects for select using (true);
 
-create policy "Authenticated admins can insert projects"
-on public.projects for insert
-to authenticated
-with check (true);
+drop policy if exists "Admin manage projects" on public.projects;
+create policy "Admin manage projects"
+on public.projects for all to authenticated
+using (true) with check (true);
 
-create policy "Authenticated admins can update projects"
-on public.projects for update
-to authenticated
-using (true)
-with check (true);
+drop policy if exists "Public read site content" on public.site_content;
+create policy "Public read site content"
+on public.site_content for select using (true);
 
-create policy "Authenticated admins can delete projects"
-on public.projects for delete
-to authenticated
-using (true);
+drop policy if exists "Admin manage site content" on public.site_content;
+create policy "Admin manage site content"
+on public.site_content for all to authenticated
+using (true) with check (true);
+
+insert into storage.buckets (id, name, public)
+values ('portfolio-assets', 'portfolio-assets', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Public view portfolio assets" on storage.objects;
+create policy "Public view portfolio assets"
+on storage.objects for select
+using (bucket_id = 'portfolio-assets');
+
+drop policy if exists "Authenticated upload portfolio assets" on storage.objects;
+create policy "Authenticated upload portfolio assets"
+on storage.objects for insert to authenticated
+with check (bucket_id = 'portfolio-assets');
+
+drop policy if exists "Authenticated update portfolio assets" on storage.objects;
+create policy "Authenticated update portfolio assets"
+on storage.objects for update to authenticated
+using (bucket_id = 'portfolio-assets');
+
+drop policy if exists "Authenticated delete portfolio assets" on storage.objects;
+create policy "Authenticated delete portfolio assets"
+on storage.objects for delete to authenticated
+using (bucket_id = 'portfolio-assets');
