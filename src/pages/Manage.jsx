@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { defaultProjects, defaultContent } from '@/data/defaults';
 
@@ -9,6 +9,11 @@ const secondaryClass = "rounded-xl border border-white/10 px-4 py-2.5 text-sm te
 const panelClass = "rounded-2xl border border-white/[0.08] bg-[#101012] p-5 sm:p-6";
 
 export default function Manage() {
+  // index.html hides #root until a page reveals it (Home does this too).
+  useLayoutEffect(() => {
+    const root = document.getElementById('root');
+    if (root) root.style.visibility = 'visible';
+  }, []);
   const [session, setSession] = useState(null);
   const [projects, setProjects] = useState([]);
   const [content, setContent] = useState(defaultContent);
