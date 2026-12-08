@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/manage",
+      "destination": "/index.html"
+    }
+  ]
+}
