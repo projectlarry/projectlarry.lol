@@ -16,6 +16,20 @@ const DISCORD_URL = 'https://media.db.com/images/public/user_6a5492104b5c03d6709
 
 export default function Home() {
   const { projects, content, loading } = usePortfolioData();
+
+  useEffect(() => {
+    if (!content.site_icon) return;
+
+    let favicon = document.querySelector('link[rel~="icon"]');
+    if (!favicon) {
+      favicon = document.createElement('link');
+      favicon.rel = 'icon';
+      document.head.appendChild(favicon);
+    }
+
+    favicon.href = content.site_icon;
+  }, [content.site_icon]);
+
   const [tab, setTab] = useState('work');
   const [activeId, setActiveId] = useState(projects[0]?.id);
   const [lightbox, setLightbox] = useState(null);

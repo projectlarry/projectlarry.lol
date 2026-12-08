@@ -182,13 +182,29 @@ export default function Manage() {
         musicUrl = await uploadFile(audioFile, 'site-content', 'background-music');
       }
 
+      const badgeFile = form.get('badgeImageFile');
+      const siteIconFile = form.get('siteIconFile');
+
+      let checkmarkImage = content.checkmark_image || '';
+      let siteIcon = content.site_icon || '';
+
       if (profileFile?.size) {
         profileImage = await uploadFile(profileFile, 'site-content', 'profile-picture');
+      }
+
+      if (badgeFile?.size) {
+        checkmarkImage = await uploadFile(badgeFile, 'site-content', 'verification-badge');
+      }
+
+      if (siteIconFile?.size) {
+        siteIcon = await uploadFile(siteIconFile, 'site-content', 'site-icon');
       }
 
     const updated = {
       ...content,
       profile_image: profileImage,
+      checkmark_image: checkmarkImage,
+      site_icon: siteIcon,
       about: form.get('about'),
       discord_username: form.get('discord_username'),
       discord_link: form.get('discord_link'),
@@ -430,6 +446,49 @@ export default function Manage() {
                     className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
                   />
                   <p className="mt-2 text-xs text-[#626269]">PNG, JPG, WEBP or GIF</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Verification badge</h3>
+              <div className="flex items-center gap-5">
+                <img
+                  src={content.checkmark_image}
+                  alt="Current badge"
+                  className="h-8 w-8 object-contain"
+                />
+                <div className="min-w-0 flex-1">
+                  <label className={labelClass}>Upload a new badge</label>
+                  <input
+                    name="badgeImageFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Site icon</h3>
+              <div className="flex items-center gap-5">
+                {content.site_icon && (
+                  <img
+                    src={content.site_icon}
+                    alt="Current site icon"
+                    className="h-12 w-12 rounded-lg border border-white/10 bg-[#1C1C1E] object-contain"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <label className={labelClass}>Upload a browser tab icon</label>
+                  <input
+                    name="siteIconFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,.ico"
+                    className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                  />
+                  <p className="mt-2 text-xs text-[#626269]">Square PNG, WEBP or ICO recommended</p>
                 </div>
               </div>
             </div>
