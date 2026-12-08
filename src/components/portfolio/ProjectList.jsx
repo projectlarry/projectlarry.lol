@@ -9,7 +9,10 @@ export default function ProjectList({ projects, featuredId, newTags, activeId, o
         return (
           <Fragment key={project.id}>
           {project.group && project.group !== projects[i - 1]?.group && (
-            <p className="px-3 pb-1 pt-3 text-[10px] font-mono uppercase tracking-wider text-[#8E8E93] first:pt-0">{project.group}</p>
+            <div className="flex items-center gap-3 px-3 pb-1.5 pt-5 first:pt-0">
+              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#636368]">{project.group}</span>
+              <span className="h-px flex-1 bg-white/[0.06]" />
+            </div>
           )}
           {!project.group && i > 0 && projects[i - 1].id === featuredId && (
             <div role="separator" className="mx-3 my-2 h-px bg-white/10" />
