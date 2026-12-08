@@ -56,3 +56,22 @@ drop policy if exists "Authenticated delete portfolio assets" on storage.objects
 create policy "Authenticated delete portfolio assets"
 on storage.objects for delete to authenticated
 using (bucket_id = 'portfolio-assets');
+
+-- View counts per project
+create table if not exists public.project_views (
+  project_id text primary key,
+  views bigint not null default 0
+);
+alter table public.project_views enable row level security;
+
+drop policy if exists "Admin read views" on public.project_views;
+create policy "Admin read views"
+on public.project_views for select to authenticated using (true);
+
+create or replace function public.increment_project_view(p_id text)
+returns void language sql security definer set search_path = public as $$
+  insert into project_views (project_id, views)
+  select id, 1 from projects where id = p_id
+  on conflict (project_id) do update set views = project_views.views + 1;
+$$;
+grant execute on function public.increment_project_view(text) to anon, authenticated;

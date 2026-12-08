@@ -1,6 +1,6 @@
 import { newTimeLeft } from '@/lib/newTag';
 
-export default function ProjectList({ projects, newTags, activeId, onSelect, onOpen }) {
+export default function ProjectList({ projects, featuredId, newTags, activeId, onSelect, onOpen }) {
   return (
     <div className="flex flex-col gap-0.5">
       {projects.map((project) => {
@@ -15,6 +15,9 @@ export default function ProjectList({ projects, newTags, activeId, onSelect, onO
             }`}
           >
             <span className={`flex min-w-0 items-center gap-2 text-sm leading-5 transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
+              {project.id === featuredId && (
+                <i className="bi bi-pin-angle-fill shrink-0 text-xs" title="Featured" aria-label="Featured" />
+              )}
               <span className="truncate">{project.title}</span>
               {newTimeLeft(newTags?.[project.id]) > 0 && (
                 <span className="shrink-0 rounded-full bg-[#F5F5F7] px-1.5 text-[10px] font-semibold leading-4 text-[#0A0A0B]">New</span>

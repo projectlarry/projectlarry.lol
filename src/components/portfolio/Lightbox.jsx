@@ -124,12 +124,13 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
 const ARROW =
   'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
 
-export default function Lightbox({ id, onClose, onPrev, onNext, ...media }) {
+export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared, playing, onPlayingChange, ...media }) {
   const touchStart = useRef(null);
 
   // Esc closes, left/right arrows change project (inside a video they still seek).
   useEffect(() => {
     const onKey = (e) => {
+      if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') onPlayingChange?.(false);
       if (e.defaultPrevented || document.fullscreenElement) return;
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft') onPrev?.();
@@ -137,7 +138,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, ...media }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, onPrev, onNext]);
+  }, [onClose, onPrev, onNext, onPlayingChange]);
 
   // Swipe on phones. Dragging the video's progress bar doesn't count.
   const onTouchStart = (e) => {
@@ -156,6 +157,12 @@ export default function Lightbox({ id, onClose, onPrev, onNext, ...media }) {
     else onPrev?.();
   };
 
+  // Touching, clicking, scrolling or pressing a key stops the slideshow.
+  const stopSlideshow = (e) => {
+    if (playing && !e.target.closest?.('[data-toolbar]')) onPlayingChange?.(false);
+  };
+  const tool = 'flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
+
   const arrow = (onClick) => (e) => {
     e.stopPropagation();
     onClick();
@@ -170,9 +177,23 @@ export default function Lightbox({ id, onClose, onPrev, onNext, ...media }) {
       onClick={onClose}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
+      onPointerDownCapture={stopSlideshow}
+      onWheelCapture={stopSlideshow}
       className="fixed inset-0 z-50 bg-black/90"
     >
       <LightboxMedia key={id} onClose={onClose} {...media} />
+      <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
+        {onPlayingChange && (
+          <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} title={playing ? 'Pause slideshow' : 'Play slideshow'}>
+            <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} text-lg`} aria-hidden="true" />
+          </button>
+        )}
+        {onShare && (
+          <button onClick={onShare} className={tool} aria-label={shared ? 'Link copied' : 'Copy link to this project'} title={shared ? 'Link copied' : 'Copy link to this project'}>
+            <i className={`bi ${shared ? 'bi-check2' : 'bi-share'} text-sm`} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {onPrev && (
         <button onClick={arrow(onPrev)} aria-label="Previous project" className={`${ARROW} left-3`}>
           <ChevronLeft className="h-5 w-5" />

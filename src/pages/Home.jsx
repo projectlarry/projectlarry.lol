@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import ProjectList from '@/components/portfolio/ProjectList';
@@ -7,6 +7,8 @@ import ProjectStack from '@/components/portfolio/ProjectStack';
 import AboutPanel from '@/components/portfolio/AboutPanel';
 import PricingPanel from '@/components/portfolio/PricingPanel';
 import TOSPanel from '@/components/portfolio/TOSPanel';
+import FAQPanel from '@/components/portfolio/FAQPanel';
+import { countView } from '@/lib/views';
 import Lightbox from '@/components/portfolio/Lightbox';
 import ProjectThumb from '@/components/portfolio/ProjectThumb';
 import { peekVideoThumb } from '@/lib/videoThumb';
@@ -45,7 +47,12 @@ export default function Home() {
   }, []);
 
 
-  const { projects, content, loading } = usePortfolioData();
+  const { projects: allProjects, content, loading } = usePortfolioData();
+  // Hidden projects are left out, and the featured one goes first.
+  const projects = useMemo(() => {
+    const visible = allProjects.filter((p) => !content.hidden?.includes(p.id));
+    return visible.sort((a, b) => (b.id === content.featured) - (a.id === content.featured));
+  }, [allProjects, content.hidden, content.featured]);
   const [fitBoxRef, fitContentRef, fitScale] = useFitToHeight();
 
   useEffect(() => {
@@ -153,6 +160,10 @@ export default function Home() {
     }
   }, [projects]);
 
+  useEffect(() => {
+    if (!loading) setActiveId(projects[0]?.id);
+  }, [loading]);
+
   const activeProject = projects.find((p) => p.id === activeId) || projects[0];
 
   const openProject = (p) => {
@@ -162,16 +173,61 @@ export default function Home() {
     const r = el?.getBoundingClientRect();
     const origin = r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
     setLightbox({ id: p.id, image: p.image || peekVideoThumb(p.video), title: p.title, origin, video: p.video });
+    countView(p.id);
   };
 
   // Previous/next inside the fullscreen view, skipping projects with nothing to show.
   const viewable = projects.filter((p) => p.image || p.video);
-  const stepProject = (dir) => {
+  const stepProject = (dir, auto = false) => {
     const i = viewable.findIndex((p) => p.id === lightbox?.id);
     if (i < 0) return;
     const p = viewable[(i + dir + viewable.length) % viewable.length];
     setActiveId(p.id);
     setLightbox({ id: p.id, image: p.image || peekVideoThumb(p.video), title: p.title, origin: null, video: p.video });
+    if (!auto) countView(p.id);
+  };
+
+  // Slideshow: images stay 4 seconds, videos 10.
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing || !lightbox) return;
+    const timer = setTimeout(() => stepProject(1, true), lightbox.video ? 10000 : 4000);
+    return () => clearTimeout(timer);
+  }, [playing, lightbox?.id]);
+
+  const closeLightbox = () => {
+    setLightbox(null);
+    setPlaying(false);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('p')) {
+      url.searchParams.delete('p');
+      window.history.replaceState(null, '', url);
+    }
+  };
+
+  // A shared link (?p=project-id) opens that project once the visitor is in.
+  const openedShared = useRef(false);
+  useEffect(() => {
+    if (!entered || loading || openedShared.current) return;
+    openedShared.current = true;
+    const id = new URLSearchParams(window.location.search).get('p');
+    const p = projects.find((item) => item.id === id);
+    if (!p) return;
+    setActiveId(p.id);
+    openProject(p);
+  }, [entered, loading, projects]);
+
+  const [shared, setShared] = useState(false);
+  useEffect(() => setShared(false), [lightbox?.id]);
+  const shareProject = async () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('p', lightbox.id);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setShared(true);
+    } catch {
+      window.prompt('Copy this link:', url.href);
+    }
   };
 
   // Preload the images either side of the open one, so flipping through is quick.
@@ -257,6 +313,15 @@ export default function Home() {
             </div>
           </div>
 
+          {Number(content.slots_total) > 0 && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-[#8E8E93]">
+              <span className={`h-2 w-2 rounded-full ${Number(content.slots_open) > 0 ? 'bg-[#23A55A]' : 'bg-[#F23F43]'}`} />
+              {Number(content.slots_open) > 0
+                ? `${content.slots_open} of ${content.slots_total} commission slots open`
+                : 'Commission slots full'}
+            </div>
+          )}
+
           {/* Navigation */}
           <nav className="mt-8 flex gap-5 text-xs" aria-label="Portfolio sections">
             {[
@@ -264,6 +329,7 @@ export default function Home() {
               ['about', 'About'],
               ['pricing', 'Pricing'],
               ['tos', 'Terms'],
+              ...(content.faq?.length ? [['faq', 'FAQ']] : []),
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -297,7 +363,7 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <ProjectList projects={projects} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                  <ProjectList projects={projects} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   {activeProject && (
                     <motion.div
                       key={`m-${activeId}`}
@@ -324,6 +390,7 @@ export default function Home() {
               {tab === 'about' && <AboutPanel content={content} />}
               {tab === 'pricing' && <PricingPanel content={content} />}
               {tab === 'tos' && <TOSPanel content={content} />}
+              {tab === 'faq' && <FAQPanel content={content} />}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -377,7 +444,11 @@ export default function Home() {
         {lightbox && (
           <Lightbox
             {...lightbox}
-            onClose={() => setLightbox(null)}
+            onClose={closeLightbox}
+            onShare={shareProject}
+            shared={shared}
+            playing={playing}
+            onPlayingChange={viewable.length > 1 ? setPlaying : undefined}
             onPrev={viewable.length > 1 ? () => stepProject(-1) : undefined}
             onNext={viewable.length > 1 ? () => stepProject(1) : undefined}
           />

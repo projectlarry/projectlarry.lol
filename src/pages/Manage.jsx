@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Reorder, useDragControls } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { defaultProjects, defaultContent } from '@/data/defaults';
 import { newTimeLeft } from '@/lib/newTag';
@@ -8,6 +9,38 @@ const labelClass = "mb-2 block text-xs font-medium text-[#8E8E93]";
 const buttonClass = "rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-sm font-medium text-[#0A0A0B] transition hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-40";
 const secondaryClass = "rounded-xl border border-white/10 px-4 py-2.5 text-sm text-[#F5F5F7] transition hover:bg-white/[0.06]";
 const panelClass = "rounded-2xl border border-white/[0.08] bg-[#101012] p-5 sm:p-6";
+
+// FAQ is edited as text: question on the first line, answer under it, blank line between each.
+const faqToText = (faq = []) => faq.map(item => `${item.q}\n${item.a}`).join('\n\n');
+const textToFaq = (text = '') => text.replace(/\r/g, '').split(/\n\s*\n/).map(block => {
+  const [q, ...a] = block.trim().split('\n');
+  return { q: q.trim(), a: a.join('\n').trim() };
+}).filter(item => item.q && item.a);
+
+function ShowcaseRow({ project, onDrop, children }) {
+  const controls = useDragControls();
+  return (
+    <Reorder.Item
+      as="article"
+      value={project}
+      dragListener={false}
+      dragControls={controls}
+      onDragEnd={onDrop}
+      className="relative flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.07] bg-[#101012] p-3 transition-colors hover:border-white/[0.15]"
+    >
+      <button
+        type="button"
+        onPointerDown={e => { e.preventDefault(); controls.start(e); }}
+        className="cursor-grab touch-none px-1 py-3 text-[#626269] hover:text-white active:cursor-grabbing"
+        aria-label={`Drag to reorder ${project.title}`}
+        title="Drag to reorder"
+      >
+        <i className="bi bi-grip-vertical" aria-hidden="true" />
+      </button>
+      {children}
+    </Reorder.Item>
+  );
+}
 
 export default function Manage() {
   // index.html hides #root until a page reveals it (Home does this too).
@@ -25,6 +58,10 @@ export default function Manage() {
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  const [views, setViews] = useState({});
+  const [viewsReady, setViewsReady] = useState(false);
+  const orderRef = useRef([]);
+  orderRef.current = projects;
 
   useEffect(() => {
     if (!supabase) {
@@ -54,6 +91,10 @@ export default function Manage() {
 
     if (c.error) setMessage(c.error.message);
     else setContent({ ...defaultContent, ...(c.data?.data || {}) });
+
+    const v = await supabase.from('project_views').select('project_id, views');
+    setViewsReady(!v.error);
+    if (!v.error) setViews(Object.fromEntries((v.data || []).map(row => [row.project_id, row.views])));
 
     setLoading(false);
   }
@@ -151,45 +192,56 @@ export default function Manage() {
     }
   }
 
-  async function toggleNew(id) {
+  // Changes a few site settings, starting from what's saved right now.
+  async function updateContent(change, doneMessage) {
     setMessage('');
 
-    // Start from what's saved right now, so nothing else gets overwritten.
     const current = await supabase.from('site_content').select('data').eq('id', 1).maybeSingle();
     if (current.error) return setMessage(current.error.message);
 
     const data = current.data?.data || {};
-    const tags = Object.fromEntries(
-      Object.entries(data.new_tags || {}).filter(([, taggedAt]) => newTimeLeft(taggedAt) > 0)
-    );
-    const removing = Boolean(tags[id]);
-    if (removing) delete tags[id];
-    else tags[id] = new Date().toISOString();
-
-    const { error } = await supabase.from('site_content').upsert({ id: 1, data: { ...data, new_tags: tags } });
+    const changes = change(data);
+    const { error } = await supabase.from('site_content').upsert({ id: 1, data: { ...data, ...changes } });
     if (error) return setMessage(error.message);
 
-    setContent(previous => ({ ...previous, new_tags: tags }));
-    setMessage(removing ? '"New" tag removed.' : 'Tagged as "New" for 3 days.');
+    setContent(previous => ({ ...previous, ...changes }));
+    setMessage(doneMessage);
   }
 
-  async function moveProject(index, direction) {
-    const next = [...projects];
-    const target = index + direction;
+  function toggleNew(id) {
+    const removing = newTimeLeft(content.new_tags?.[id]) > 0;
+    updateContent(data => {
+      const tags = Object.fromEntries(
+        Object.entries(data.new_tags || {}).filter(([, taggedAt]) => newTimeLeft(taggedAt) > 0)
+      );
+      if (removing) delete tags[id];
+      else tags[id] = new Date().toISOString();
+      return { new_tags: tags };
+    }, removing ? '"New" tag removed.' : 'Tagged as "New" for 3 days.');
+  }
 
-    if (target < 0 || target >= next.length) return;
+  function toggleFeatured(id) {
+    const removing = content.featured === id;
+    updateContent(() => ({ featured: removing ? null : id }), removing ? 'Unpinned.' : 'Pinned to the top.');
+  }
 
-    [next[index], next[target]] = [next[target], next[index]];
+  function toggleHidden(id) {
+    const showing = content.hidden?.includes(id);
+    updateContent(data => {
+      const others = (data.hidden || []).filter(other => other !== id);
+      return { hidden: showing ? others : [...others, id] };
+    }, showing ? 'Showcase is visible again.' : 'Showcase hidden from your portfolio.');
+  }
 
-    const updates = next.map((project, i) => ({
-      ...project,
-      position: i
-    }));
-
+  async function saveOrder() {
+    const updates = orderRef.current.map((project, i) => ({ ...project, position: i }));
     const { error } = await supabase.from('projects').upsert(updates);
 
     if (error) setMessage(error.message);
-    else setProjects(updates);
+    else {
+      setProjects(updates);
+      setMessage('Order saved.');
+    }
   }
 
   async function saveContent(e) {
@@ -263,7 +315,10 @@ export default function Manage() {
       music_volume: Number(form.get('music_volume')),
       pricing_custom_min: Number(form.get('pricing_custom_min')),
       pricing_custom_max: Number(form.get('pricing_custom_max')),
-      pricing_imported: Number(form.get('pricing_imported'))
+      pricing_imported: Number(form.get('pricing_imported')),
+      slots_total: Number(form.get('slots_total')),
+      slots_open: Math.min(Number(form.get('slots_open')), Number(form.get('slots_total'))),
+      faq: textToFaq(form.get('faq'))
     };
 
     const { error } = await supabase.from('site_content').upsert({
@@ -440,7 +495,11 @@ export default function Manage() {
               </form>
             )}
 
-            <div className="space-y-2">
+            {!loading && !viewsReady && (
+              <p className="mb-3 text-xs text-[#8E8E93]">View counts need the new SQL from supabase/setup.sql.</p>
+            )}
+
+            <Reorder.Group as="div" axis="y" values={projects} onReorder={setProjects} className="space-y-2">
               {loading ? (
                 <p className="py-10 text-center text-sm text-[#8E8E93]">Loading showcases...</p>
               ) : projects.length === 0 ? (
@@ -448,8 +507,8 @@ export default function Manage() {
                   <p className="text-sm text-[#8E8E93]">No showcases yet.</p>
                   <p className="mt-1 text-xs text-[#626269]">Add your first project to get started.</p>
                 </div>
-              ) : projects.map((project, i) => (
-                <article key={project.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.07] bg-[#101012] p-3 transition hover:border-white/[0.15]">
+              ) : projects.map(project => (
+                <ShowcaseRow key={project.id} project={project} onDrop={saveOrder}>
                   {project.image ? (
                     <img src={project.image} alt={project.title} className="h-16 w-24 rounded-lg bg-[#1C1C1E] object-cover" />
                   ) : (
@@ -458,12 +517,10 @@ export default function Manage() {
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{project.title}</p>
-                    <p className="mt-1 text-xs text-[#8E8E93]">{project.year}{project.video ? ' · Video attached' : ''}</p>
+                    <p className="mt-1 text-xs text-[#8E8E93]">{project.year}{project.video ? ' · Video attached' : ''}{viewsReady ? ` · ${views[project.id] || 0} views` : ''}{content.hidden?.includes(project.id) ? ' · Hidden' : ''}</p>
                   </div>
 
                   <div className="flex items-center gap-1">
-                    <button title="Move up" className="rounded-lg px-2 py-2 text-sm text-[#8E8E93] hover:bg-white/[0.07] hover:text-white" onClick={() => moveProject(i, -1)}>↑</button>
-                    <button title="Move down" className="rounded-lg px-2 py-2 text-sm text-[#8E8E93] hover:bg-white/[0.07] hover:text-white" onClick={() => moveProject(i, 1)}>↓</button>
                     <button
                       title={newTimeLeft(content.new_tags?.[project.id]) ? 'Remove the New tag' : 'Show a New tag for 3 days'}
                       className={`rounded-lg px-3 py-2 text-xs ${newTimeLeft(content.new_tags?.[project.id]) ? 'bg-[#F5F5F7] font-medium text-[#0A0A0B]' : 'text-[#C7C7CC] hover:bg-white/[0.07]'}`}
@@ -473,12 +530,18 @@ export default function Manage() {
                         ? `New · ${Math.ceil(newTimeLeft(content.new_tags[project.id]) / 3600000)}h left`
                         : 'Mark new'}
                     </button>
+                    <button className={`rounded-lg px-3 py-2 text-xs ${content.featured === project.id ? 'bg-[#F5F5F7] font-medium text-[#0A0A0B]' : 'text-[#C7C7CC] hover:bg-white/[0.07]'}`} onClick={() => toggleFeatured(project.id)}>
+                      {content.featured === project.id ? 'Pinned' : 'Pin'}
+                    </button>
+                    <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => toggleHidden(project.id)}>
+                      {content.hidden?.includes(project.id) ? 'Unhide' : 'Hide'}
+                    </button>
                     <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => setEditing(project)}>Edit</button>
                     <button className="rounded-lg px-3 py-2 text-xs text-red-400 hover:bg-red-400/10" onClick={() => deleteProject(project.id)}>Delete</button>
                   </div>
-                </article>
+                </ShowcaseRow>
               ))}
-            </div>
+            </Reorder.Group>
           </>
         )}
 
@@ -676,6 +739,25 @@ export default function Manage() {
                   <input name="pricing_imported" type="number" className={inputClass} defaultValue={content.pricing_imported} />
                 </div>
               </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Commission slots</h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Open slots</label>
+                  <input name="slots_open" type="number" min="0" className={inputClass} defaultValue={content.slots_open ?? 0} />
+                </div>
+                <div>
+                  <label className={labelClass}>Total slots (0 hides this)</label>
+                  <input name="slots_total" type="number" min="0" className={inputClass} defaultValue={content.slots_total ?? 0} />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <label className={labelClass}>FAQ: question on one line, answer under it, blank line between questions. Empty hides the tab.</label>
+              <textarea name="faq" className={`${inputClass} min-h-48 resize-y`} defaultValue={faqToText(content.faq)} />
             </div>
 
             <div className="border-t border-white/[0.08] pt-5">
