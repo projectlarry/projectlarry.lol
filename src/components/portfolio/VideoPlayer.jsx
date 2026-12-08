@@ -7,7 +7,7 @@ const fmt = (s) => {
   return `${m}:${sec.toString().padStart(2, '0')}`;
 };
 
-export default function VideoPlayer({ src, poster, title }) {
+export default function VideoPlayer({ src, poster, title, autoPlay = true, onReady }) {
   const videoRef = useRef(null);
   const boxRef = useRef(null);
   const trackRef = useRef(null);
@@ -59,7 +59,7 @@ export default function VideoPlayer({ src, poster, title }) {
   // Autoplay; if the browser blocks sound, fall back to muted autoplay.
   useEffect(() => {
     const v = videoRef.current;
-    if (!v) return;
+    if (!v || !autoPlay) return;
     lastSec.current = -1;
     v.play().catch(() => {
       v.muted = true;
@@ -67,7 +67,7 @@ export default function VideoPlayer({ src, poster, title }) {
       v.play().catch(() => {});
     });
     boxRef.current?.focus({ preventScroll: true });
-  }, [src]);
+  }, [src, autoPlay]);
 
   useEffect(() => {
     const onFs = () =>
@@ -202,6 +202,8 @@ export default function VideoPlayer({ src, poster, title }) {
           poster={poster}
           playsInline
           loop
+          preload="auto"
+          onLoadedData={() => onReady?.()}
           onLoadedMetadata={() => {
             const v = videoRef.current;
             if (!v) return;
@@ -216,7 +218,10 @@ export default function VideoPlayer({ src, poster, title }) {
           onPause={() => setPlaying(false)}
           onWaiting={() => setWaiting(true)}
           onPlaying={() => setWaiting(false)}
-          onCanPlay={() => setWaiting(false)}
+          onCanPlay={() => {
+            setWaiting(false);
+            onReady?.();
+          }}
           onVolumeChange={() => setMuted(videoRef.current?.muted ?? false)}
           className="block h-full w-full object-contain"
         />

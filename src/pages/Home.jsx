@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import ProjectList from '@/components/portfolio/ProjectList';
@@ -12,7 +12,37 @@ import IntroOverlay from '@/components/portfolio/IntroOverlay';
 import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 
+// Fades the top/bottom edge of a scroll area only when there is more content that way.
+function useScrollFade() {
+  const [fade, setFade] = useState({ top: false, bottom: false });
+  const cleanup = useRef(null);
+  const ref = useCallback((el) => {
+    cleanup.current?.();
+    cleanup.current = null;
+    if (!el) return;
+    const update = () => {
+      const top = el.scrollTop > 2;
+      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+      setFade((f) => (f.top === top && f.bottom === bottom ? f : { top, bottom }));
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    cleanup.current = () => {
+      el.removeEventListener('scroll', update);
+      ro.disconnect();
+    };
+  }, []);
+  const mask = `linear-gradient(to bottom, ${fade.top ? 'transparent' : '#000'} 0, #000 40px, #000 calc(100% - 72px), ${
+    fade.bottom ? 'transparent' : '#000'
+  } 100%)`;
+  return [ref, { maskImage: mask, WebkitMaskImage: mask }];
+}
+
 export default function Home() {
+  const [listRef, listFadeStyle] = useScrollFade();
   useLayoutEffect(() => {
     const root = document.getElementById('root');
     if (root) root.style.visibility = 'visible';
@@ -169,7 +199,7 @@ export default function Home() {
               className="mt-5"
             >
               {tab === 'work' && (
-                <div className="md:max-h-[55vh] md:overflow-y-auto md:pr-1 scrollbar-hide">
+                <div ref={listRef} style={listFadeStyle} className="md:max-h-[55vh] md:overflow-y-auto md:pr-1 scrollbar-hide">
                   <ProjectList projects={projects} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   {activeProject && (
                     <motion.div
