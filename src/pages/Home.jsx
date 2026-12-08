@@ -316,7 +316,7 @@ export default function Home() {
 
           {Number(content.slots_total) > 0 && (
             <div className="mt-3 flex items-center gap-2 text-xs text-[#8E8E93]">
-              <span className={`h-2 w-2 rounded-full ${Number(content.slots_open) > 0 ? 'bg-[#23A55A]' : 'bg-[#F23F43]'}`} />
+              <i className={`bi ${Number(content.slots_open) > 0 ? 'bi-calendar2-check' : 'bi-calendar2-x'} text-[13px] leading-none`} aria-hidden="true" />
               {Number(content.slots_open) > 0
                 ? `${content.slots_open} of ${content.slots_total} commission slots open`
                 : 'Commission slots full'}
