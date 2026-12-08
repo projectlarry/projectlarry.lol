@@ -440,6 +440,7 @@ export default function Home() {
               <button
                 onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
                 aria-label="Search projects"
+                data-tip="Search" data-tip-text="Or press / (or just start typing)."
                 className={`ml-auto py-1 transition-colors duration-200 ${searchOpen ? 'text-[#F5F5F7]' : 'text-[#636368] hover:text-white/80'}`}
               >
                 <i className="bi bi-search text-[11px]" aria-hidden="true" />

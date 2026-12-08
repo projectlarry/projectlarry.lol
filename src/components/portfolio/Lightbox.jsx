@@ -122,45 +122,80 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
   );
 }
 
-const HINT_KEY = 'key-hint-seen';
+// Keyboard shortcuts for whatever is open. Fades in after the open animation, hides after a few
+// idle seconds and comes back when the mouse moves, like video controls. Desktop only.
+const SHORTCUTS = {
+  image: (browse) => [
+    browse && [['←', '→'], 'Browse'],
+    [['+', '−'], 'Zoom'],
+    [['0'], 'Reset'],
+    [['Esc'], 'Close'],
+  ],
+  video: () => [
+    [['Space'], 'Play'],
+    [['←', '→'], 'Seek'],
+    [['M'], 'Mute'],
+    [['F'], 'Fullscreen'],
+    [['Esc'], 'Close'],
+  ],
+};
 
-// Shows the keyboard shortcuts once per visitor. Skipped on touch screens, and on videos
-// because the arrow keys seek there instead of changing project.
-function KeyHint({ browse }) {
+const Kbd = ({ children }) => (
+  <kbd className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-white/15 border-b-white/30 bg-white/10 px-1.5 font-sans text-[10px] font-semibold leading-none text-white">
+    {children}
+  </kbd>
+);
+
+function KeyHints({ video, browse }) {
+  const [desktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    try {
-      if (localStorage.getItem(HINT_KEY)) return;
-    } catch {}
-    setShow(true);
-    const timer = setTimeout(() => setShow(false), 4500);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!desktop) return;
+    let hideTimer;
+    const ping = () => {
+      setShow(true);
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => setShow(false), 3000);
+    };
+    const first = setTimeout(ping, 550); // wait for the open morph
+    window.addEventListener('mousemove', ping);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(hideTimer);
+      window.removeEventListener('mousemove', ping);
+    };
+  }, [desktop]);
 
-  useEffect(() => {
-    if (!show) return;
-    // Only remember it once it has been on screen for a moment.
-    const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(HINT_KEY, '1');
-      } catch {}
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [show]);
+  if (!desktop) return null;
+  const items = (video ? SHORTCUTS.video() : SHORTCUTS.image(browse)).filter(Boolean);
 
   return (
     <AnimatePresence>
       {show && (
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { delay: 0.5, duration: 0.4 } }}
-          exit={{ opacity: 0, transition: { duration: 0.4 } }}
-          className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1.5 text-xs text-white/70 backdrop-blur-md"
+        <motion.div
+          key={video ? 'video' : 'image'}
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.3, ease: EASE }}
+          className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center"
         >
-          {browse ? '← → to browse, Esc to close' : 'Esc to close'}
-        </motion.p>
+          <div className="flex items-center gap-3.5 whitespace-nowrap rounded-full border border-white/10 bg-black/70 py-1.5 pl-2 pr-3.5 text-[11px] text-white/60 shadow-lg backdrop-blur-md">
+            {items.map(([keys, label]) => (
+              <span key={label} className="flex items-center gap-1.5">
+                <span className="flex gap-0.5">
+                  {keys.map((k) => (
+                    <Kbd key={k}>{k}</Kbd>
+                  ))}
+                </span>
+                {label}
+              </span>
+            ))}
+          </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );
@@ -227,7 +262,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       className="fixed inset-0 z-50 bg-black/90"
     >
       <LightboxMedia key={id} onClose={onClose} {...media} />
-      {!media.video && <KeyHint browse={!!onNext} />}
+      <KeyHints video={!!media.video} browse={!!onNext} />
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
         {onPlayingChange && (
           <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>
