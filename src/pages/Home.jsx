@@ -469,7 +469,7 @@ export default function Home() {
                         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center text-sm text-white/45">{activeProject.title}</div>
                       )}
                       {activeProject.video && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
+                        <div className={`pointer-events-none absolute inset-0 flex items-center justify-center ${activeProject.image ? '' : 'bg-black/35'}`}>
                           <i className="bi bi-play-fill ml-1.5 text-6xl text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]" aria-hidden="true" />
                         </div>
                       )}

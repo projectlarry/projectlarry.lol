@@ -115,7 +115,7 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                 style={{ transformOrigin: 'center', filter: `blur(${blur}px)`, willChange: 'transform, opacity' }}
               >
                 {p.image || p.video ? (
-                  <div className={`h-full w-full transition-[filter,transform] duration-500 ${p.video ? `scale-110 blur-[10px] brightness-50 ${isActive ? 'group-hover:scale-100 group-hover:blur-0 group-hover:brightness-100' : ''}` : ''}`}>
+                  <div className={`h-full w-full transition-[filter,transform] duration-500 ${p.video && !p.image ? `scale-110 blur-[10px] brightness-50 ${isActive ? 'group-hover:scale-100 group-hover:blur-0 group-hover:brightness-100' : ''}` : ''}`}>
                     <ProjectThumb image={p.image} video={p.video} title={p.title} />
                   </div>
                 ) : (
