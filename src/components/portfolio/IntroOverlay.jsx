@@ -9,7 +9,8 @@ export default function IntroOverlay({ content, loading, onEnter }) {
   const checkmark = content?.checkmark_image || CHECKMARK_URL;
   const discordIcon = content?.discord_icon || DISCORD_URL;
   const siteName = content?.site_name || 'project larry.';
-  const discordUsername = content?.discord_username || '';
+  const rawDiscordUsername = content?.discord_username || '';
+  const discordUsername = /asterisk/i.test(rawDiscordUsername) ? '' : rawDiscordUsername;
   const [loaded, setLoaded] = useState(false);
 
   return (
