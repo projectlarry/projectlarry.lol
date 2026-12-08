@@ -12,10 +12,12 @@ import IntroOverlay from '@/components/portfolio/IntroOverlay';
 import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 
-const DISCORD_URL = 'https://media.db.com/images/public/user_6a5492104b5c03d6709c742f/e6960ce0b_Discord-Symbol-White.png';
-
 export default function Home() {
   const { projects, content, loading } = usePortfolioData();
+
+  useEffect(() => {
+    document.title = content.site_title || 'project larry.';
+  }, [content.site_title]);
 
   useEffect(() => {
     if (!content.site_icon) return;
@@ -86,7 +88,7 @@ export default function Home() {
             />
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-semibold text-[#F5F5F7]">project larry.</span>
+                <span className="text-base font-semibold text-[#F5F5F7]">{content.site_name || 'project larry.'}</span>
                 <img src={content.checkmark_image} alt="Verified" className="h-4 w-4" />
               </div>
               <p className="text-xs text-[#8E8E93] mt-0.5">Roblox UI Designer</p>
@@ -165,7 +167,7 @@ export default function Home() {
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center gap-1.5 transition-opacity hover:opacity-80">
-          <img src={DISCORD_URL} alt="Discord" className="h-3.5 w-3.5 object-contain" />
+          <img src={content.discord_icon} alt="Discord" className="h-3.5 w-3.5 object-contain" />
           <span className="text-xs text-[#F5F5F7]/70">{content.discord_username}</span>
           <DiscordStatus discordLink={content.discord_link} />
         </a>

@@ -18,6 +18,10 @@ export const defaultProjects = [
 ];
 
 export const defaultContent = {
+  site_name: 'project larry.',
+  site_title: 'project larry.',
+  discord_icon: 'https://media.db.com/images/public/user_6a5492104b5c03d6709c742f/e6960ce0b_Discord-Symbol-White.png',
+  site_icon: '',
   about: 'Roblox UI Designer.\n\nFor commissions and inquiries, reach out through Discord.',
   pricing_custom_min: 20,
   pricing_custom_max: 60,

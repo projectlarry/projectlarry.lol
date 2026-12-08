@@ -184,9 +184,11 @@ export default function Manage() {
 
       const badgeFile = form.get('badgeImageFile');
       const siteIconFile = form.get('siteIconFile');
+      const discordIconFile = form.get('discordIconFile');
 
       let checkmarkImage = content.checkmark_image || '';
       let siteIcon = content.site_icon || '';
+      let discordIcon = content.discord_icon || '';
 
       if (profileFile?.size) {
         profileImage = await uploadFile(profileFile, 'site-content', 'profile-picture');
@@ -200,11 +202,18 @@ export default function Manage() {
         siteIcon = await uploadFile(siteIconFile, 'site-content', 'site-icon');
       }
 
+      if (discordIconFile?.size) {
+        discordIcon = await uploadFile(discordIconFile, 'site-content', 'discord-icon');
+      }
+
     const updated = {
       ...content,
       profile_image: profileImage,
       checkmark_image: checkmarkImage,
       site_icon: siteIcon,
+      discord_icon: discordIcon,
+      site_name: form.get('site_name') || 'project larry.',
+      site_title: form.get('site_title') || 'project larry.',
       about: form.get('about'),
       discord_username: form.get('discord_username'),
       discord_link: form.get('discord_link'),
@@ -429,6 +438,20 @@ export default function Manage() {
               <p className="mt-1 text-xs text-[#8E8E93]">Changes here update the public portfolio.</p>
             </div>
 
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Site identity</h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Display name</label>
+                  <input name="site_name" className={inputClass} defaultValue={content.site_name || 'project larry.'} placeholder="Your portfolio name" />
+                </div>
+                <div>
+                  <label className={labelClass}>Browser tab title</label>
+                  <input name="site_title" className={inputClass} defaultValue={content.site_title || 'project larry.'} placeholder="Your website title" />
+                </div>
+              </div>
+            </div>
+
             <div>
               <h3 className="mb-4 text-sm font-medium">Profile picture</h3>
               <div className="flex flex-wrap items-center gap-5">
@@ -496,6 +519,24 @@ export default function Manage() {
             <div className="border-t border-white/[0.08] pt-5">
               <label className={labelClass}>About</label>
               <textarea name="about" className={`${inputClass} min-h-32 resize-y`} defaultValue={content.about} />
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Discord icon</h3>
+              <div className="flex items-center gap-5">
+                {content.discord_icon && (
+                  <img src={content.discord_icon} alt="Current Discord icon" className="h-8 w-8 object-contain" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <label className={labelClass}>Upload a new Discord icon</label>
+                  <input
+                    name="discordIconFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                    className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="grid gap-5 md:grid-cols-2">
