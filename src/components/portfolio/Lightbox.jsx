@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, useIsPresent } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -13,7 +13,7 @@ const readRatio = (src) => {
   return img.complete && img.naturalWidth ? img.naturalWidth / img.naturalHeight : null;
 };
 
-export default function Lightbox({ image, title, video, origin, onClose }) {
+function LightboxMedia({ image, title, video, origin, onClose }) {
   const isPresent = useIsPresent();
   const [ratio, setRatio] = useState(() => readRatio(image) || 16 / 9);
   const [opened, setOpened] = useState(false); // open animation finished
@@ -51,14 +51,7 @@ export default function Lightbox({ image, title, video, origin, onClose }) {
   const showVideo = video && opened && ready;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3, ease: EASE }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/90"
-    >
+    <>
       <motion.div
         style={{
           position: 'absolute',
@@ -121,6 +114,72 @@ export default function Lightbox({ image, title, video, origin, onClose }) {
       >
         <X className="h-4 w-4" />
       </motion.button>
+    </>
+  );
+}
+
+const ARROW =
+  'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
+
+export default function Lightbox({ id, onClose, onPrev, onNext, ...media }) {
+  const touchStart = useRef(null);
+
+  // Esc closes, left/right arrows change project (inside a video they still seek).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.defaultPrevented || document.fullscreenElement) return;
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowLeft') onPrev?.();
+      else if (e.key === 'ArrowRight') onNext?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, onPrev, onNext]);
+
+  // Swipe on phones. Dragging the video's progress bar doesn't count.
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    const skip = e.touches.length > 1 || e.target.closest('.touch-none');
+    touchStart.current = skip ? null : { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0) onNext?.();
+    else onPrev?.();
+  };
+
+  const arrow = (onClick) => (e) => {
+    e.stopPropagation();
+    onClick();
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3, ease: EASE }}
+      onClick={onClose}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      className="fixed inset-0 z-50 bg-black/90"
+    >
+      <LightboxMedia key={id} onClose={onClose} {...media} />
+      {onPrev && (
+        <button onClick={arrow(onPrev)} aria-label="Previous project" className={`${ARROW} left-3`}>
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+      {onNext && (
+        <button onClick={arrow(onNext)} aria-label="Next project" className={`${ARROW} right-3`}>
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      )}
     </motion.div>
   );
 }

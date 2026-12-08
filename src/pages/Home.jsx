@@ -161,7 +161,17 @@ export default function Home() {
     const el = document.querySelector(`[data-stack-card="${p.id}"]`);
     const r = el?.getBoundingClientRect();
     const origin = r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
-    setLightbox({ image: p.image || peekVideoThumb(p.video), title: p.title, origin, video: p.video });
+    setLightbox({ id: p.id, image: p.image || peekVideoThumb(p.video), title: p.title, origin, video: p.video });
+  };
+
+  // Previous/next inside the fullscreen view, skipping projects with nothing to show.
+  const viewable = projects.filter((p) => p.image || p.video);
+  const stepProject = (dir) => {
+    const i = viewable.findIndex((p) => p.id === lightbox?.id);
+    if (i < 0) return;
+    const p = viewable[(i + dir + viewable.length) % viewable.length];
+    setActiveId(p.id);
+    setLightbox({ id: p.id, image: p.image || peekVideoThumb(p.video), title: p.title, origin: null, video: p.video });
   };
 
   const handleEnter = () => {
@@ -332,7 +342,12 @@ export default function Home() {
 
       <AnimatePresence>
         {lightbox && (
-          <Lightbox image={lightbox.image} title={lightbox.title} video={lightbox.video} origin={lightbox.origin} onClose={() => setLightbox(null)} />
+          <Lightbox
+            {...lightbox}
+            onClose={() => setLightbox(null)}
+            onPrev={viewable.length > 1 ? () => stepProject(-1) : undefined}
+            onNext={viewable.length > 1 ? () => stepProject(1) : undefined}
+          />
         )}
       </AnimatePresence>
     </div>
