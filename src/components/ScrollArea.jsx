@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Scrolls with the wheel, trackpad or touch, with no scrollbar at all.
 // The edges only fade where there is more content to scroll to.
-export default function ScrollArea({ children, className = '' }) {
+export default function ScrollArea({ children, className = '', scrollRef = null }) {
   const ref = useRef(null);
   const [edges, setEdges] = useState({ top: false, bottom: false });
 
@@ -27,7 +27,10 @@ export default function ScrollArea({ children, className = '' }) {
   return (
     <div className={className}>
       <div
-        ref={ref}
+        ref={(node) => {
+          ref.current = node;
+          if (scrollRef) scrollRef.current = node;
+        }}
         onScroll={update}
         className="scrollbar-hide max-h-[inherit] overflow-y-auto overscroll-contain"
         style={{ WebkitMaskImage: mask, maskImage: mask }}
