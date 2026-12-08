@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, useIsPresent } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
+import ZoomImage from './ZoomImage';
 
 const EASE = [0.16, 1, 0.3, 1];
 
@@ -71,7 +72,8 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
       >
         {/* The thumbnail morphs into place first, exactly like the card it came from */}
         {image && <div className="shimmer absolute inset-0" />}
-        {image && (
+        {image && !video && <ZoomImage src={image} alt={title} closing={!isPresent} />}
+        {image && video && (
           <img src={image} alt={title} draggable={false} className="absolute inset-0 h-full w-full object-cover" />
         )}
 
