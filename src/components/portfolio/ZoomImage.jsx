@@ -86,6 +86,7 @@ export default function ZoomImage({ src, alt, closing }) {
     <>
       <div
         ref={ref}
+        data-zoom
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

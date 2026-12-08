@@ -14,7 +14,7 @@ const readRatio = (src) => {
   return img.complete && img.naturalWidth ? img.naturalWidth / img.naturalHeight : null;
 };
 
-function LightboxMedia({ image, title, video, origin, onClose }) {
+function LightboxMedia({ image, title, video, origin, onClose, onBox }) {
   const isPresent = useIsPresent();
   const [ratio, setRatio] = useState(() => readRatio(image) || 16 / 9);
   const [opened, setOpened] = useState(false); // open animation finished
@@ -50,6 +50,7 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
   const startOpacity = hasOrigin ? 1 : 0;
 
   const showVideo = video && opened && ready;
+  useEffect(() => onBox({ left: tLeft, top: tTop + 12, width: tW }), [tLeft, tTop, tW]);
 
   return (
     <>
@@ -141,12 +142,12 @@ const SHORTCUTS = {
 };
 
 const Kbd = ({ children }) => (
-  <kbd className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-white/15 border-b-white/30 bg-white/10 px-1.5 font-sans text-[10px] font-semibold leading-none text-white">
+  <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-white/15 px-1.5 font-sans text-[11px] font-semibold leading-none">
     {children}
   </kbd>
 );
 
-function KeyHints({ video, browse }) {
+function KeyHints({ video, browse, box }) {
   const [desktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
   );
@@ -169,7 +170,7 @@ function KeyHints({ video, browse }) {
     };
   }, [desktop]);
 
-  if (!desktop) return null;
+  if (!desktop || !box) return null;
   const items = (video ? SHORTCUTS.video() : SHORTCUTS.image(browse)).filter(Boolean);
 
   return (
@@ -181,9 +182,10 @@ function KeyHints({ video, browse }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.3, ease: EASE }}
-          className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center"
+          style={box}
+          className="pointer-events-none absolute z-20 flex justify-center"
         >
-          <div className="flex items-center gap-3.5 whitespace-nowrap rounded-full border border-white/10 bg-black/70 py-1.5 pl-2 pr-3.5 text-[11px] text-white/60 shadow-lg backdrop-blur-md">
+          <div className="flex items-center h-10 gap-4 whitespace-nowrap rounded-full bg-black/60 pl-2 pr-4 text-xs text-white backdrop-blur-md">
             {items.map(([keys, label]) => (
               <span key={label} className="flex items-center gap-1.5">
                 <span className="flex gap-0.5">
@@ -206,6 +208,7 @@ const ARROW =
 
 export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared, playing, onPlayingChange, ...media }) {
   const touchStart = useRef(null);
+  const [box, setBox] = useState(null);
 
   // Esc closes, left/right arrows change project (inside a video they still seek).
   useEffect(() => {
@@ -254,6 +257,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.3, ease: EASE }}
+      data-lightbox
       onClick={onClose}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
@@ -261,8 +265,8 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       onWheelCapture={stopSlideshow}
       className="fixed inset-0 z-50 bg-black/90"
     >
-      <LightboxMedia key={id} onClose={onClose} {...media} />
-      <KeyHints video={!!media.video} browse={!!onNext} />
+      <LightboxMedia key={id} onClose={onClose} onBox={setBox} {...media} />
+      <KeyHints video={!!media.video} browse={!!onNext} box={box} />
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
         {onPlayingChange && (
           <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>
