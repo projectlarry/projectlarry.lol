@@ -185,10 +185,13 @@ export default function Manage() {
       const badgeFile = form.get('badgeImageFile');
       const siteIconFile = form.get('siteIconFile');
       const discordIconFile = form.get('discordIconFile');
+      const cashAppIconFile = form.get('cashAppIconFile');
+      const robuxIconFile = form.get('robuxIconFile');
 
       let checkmarkImage = content.checkmark_image || '';
       let siteIcon = content.site_icon || '';
       let discordIcon = content.discord_icon || '';
+      let paymentMethods = (content.payment_methods || defaultContent.payment_methods).map(method => ({ ...method }));
 
       if (profileFile?.size) {
         profileImage = await uploadFile(profileFile, 'site-content', 'profile-picture');
@@ -206,12 +209,23 @@ export default function Manage() {
         discordIcon = await uploadFile(discordIconFile, 'site-content', 'discord-icon');
       }
 
+      if (cashAppIconFile?.size) {
+        const method = paymentMethods.find(method => method.name === 'CashApp');
+        if (method) method.icon = await uploadFile(cashAppIconFile, 'site-content', 'cashapp-icon');
+      }
+
+      if (robuxIconFile?.size) {
+        const method = paymentMethods.find(method => method.name === 'Robux');
+        if (method) method.icon = await uploadFile(robuxIconFile, 'site-content', 'robux-icon');
+      }
+
     const updated = {
       ...content,
       profile_image: profileImage,
       checkmark_image: checkmarkImage,
       site_icon: siteIcon,
       discord_icon: discordIcon,
+      payment_methods: paymentMethods,
       site_name: form.get('site_name') || 'project larry.',
       site_title: form.get('site_title') || 'project larry.',
       about: form.get('about'),
@@ -531,6 +545,46 @@ export default function Manage() {
                   <label className={labelClass}>Upload a new Discord icon</label>
                   <input
                     name="discordIconFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                    className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Payment method icons</h3>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <div className="mb-3 flex items-center gap-3">
+                    <img
+                      src={content.payment_methods?.find(method => method.name === 'CashApp')?.icon || defaultContent.payment_methods.find(method => method.name === 'CashApp').icon}
+                      alt="CashApp"
+                      className="h-9 w-9 rounded-lg object-contain"
+                    />
+                    <span className="text-sm">CashApp</span>
+                  </div>
+                  <label className={labelClass}>Upload CashApp icon</label>
+                  <input
+                    name="cashAppIconFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                    className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                  />
+                </div>
+                <div>
+                  <div className="mb-3 flex items-center gap-3">
+                    <img
+                      src={content.payment_methods?.find(method => method.name === 'Robux')?.icon || defaultContent.payment_methods.find(method => method.name === 'Robux').icon}
+                      alt="Robux"
+                      className="h-9 w-9 rounded-lg object-contain"
+                    />
+                    <span className="text-sm">Robux</span>
+                  </div>
+                  <label className={labelClass}>Upload Robux icon</label>
+                  <input
+                    name="robuxIconFile"
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
                     className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
