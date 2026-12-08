@@ -8,6 +8,8 @@ import AboutPanel from '@/components/portfolio/AboutPanel';
 import PricingPanel from '@/components/portfolio/PricingPanel';
 import TOSPanel from '@/components/portfolio/TOSPanel';
 import Lightbox from '@/components/portfolio/Lightbox';
+import ProjectThumb from '@/components/portfolio/ProjectThumb';
+import { peekVideoThumb } from '@/lib/videoThumb';
 import IntroOverlay from '@/components/portfolio/IntroOverlay';
 import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
@@ -165,7 +167,7 @@ export default function Home() {
     const el = document.querySelector(`[data-stack-card="${p.id}"]`);
     const r = el?.getBoundingClientRect();
     const origin = r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
-    setLightbox({ image: p.image, title: p.title, origin, video: p.video });
+    setLightbox({ image: p.image || peekVideoThumb(p.video), title: p.title, origin, video: p.video });
   };
 
   const handleEnter = () => {
@@ -271,8 +273,8 @@ export default function Home() {
                       onClick={() => openProject(activeProject)}
                       className="md:hidden mt-4 relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
                     >
-                      {activeProject.image ? (
-                        <img src={activeProject.image} alt={activeProject.title} className="h-full w-full object-cover" />
+                      {activeProject.image || activeProject.video ? (
+                        <ProjectThumb image={activeProject.image} video={activeProject.video} title={activeProject.title} />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center text-sm text-white/45">{activeProject.title}</div>
                       )}

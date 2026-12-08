@@ -1,5 +1,6 @@
 import { useRef, useState, useLayoutEffect } from 'react';
 import { motion } from 'framer-motion';
+import ProjectThumb from './ProjectThumb';
 
 
 export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
@@ -59,8 +60,8 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
               className="relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
               style={{ transformOrigin: 'center', filter: `blur(${blur}px)`, willChange: 'transform, opacity' }}
             >
-              {p.image ? (
-                <img src={p.image} alt={p.title} className="h-full w-full object-cover" />
+              {p.image || p.video ? (
+                <ProjectThumb image={p.image} video={p.video} title={p.title} />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center">
                   <span className="max-w-xs text-sm font-medium text-white/45">{p.title}</span>
