@@ -1,75 +1,65 @@
-import { useMemo, useLayoutEffect } from 'react';
+import { useMemo } from 'react';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
-import ProjectThumb from '@/components/portfolio/ProjectThumb';
 
 export default function NotFound() {
-  useLayoutEffect(() => {
-    const root = document.getElementById('root');
-    if (root) root.style.visibility = 'visible';
-  }, []);
-
   const { projects: allProjects, content, loading } = usePortfolioData();
+
   const suggestions = useMemo(
-    () => allProjects.filter((project) =>
-      !content.hidden?.includes(project.id) && (project.image || project.video)
-    ).slice(0, 3),
+    () => allProjects
+      .filter((project) =>
+        !content.hidden?.includes(project.id) &&
+        (project.image || project.video)
+      )
+      .slice(0, 3),
     [allProjects, content.hidden]
   );
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-[#0A0A0B] px-6 py-16 text-[#F5F5F7]">
-      <div className="w-full max-w-2xl">
-        <div className="mb-10 flex items-center gap-2.5">
+    <main className="min-h-[100dvh] bg-[#0A0A0B] px-6 py-10 text-[#F5F5F7]">
+      <div className="mx-auto w-full max-w-4xl">
+        <header className="flex items-center gap-2.5">
           {content.profile_image && (
-            <img src={content.profile_image} alt="" className="h-8 w-8 rounded-full bg-[#1C1C1E] object-cover" />
+            <img src={content.profile_image} alt="" className="h-8 w-8 rounded-full object-cover" />
           )}
-          <div>
-            <p className="text-sm font-semibold">{content.site_name || 'project larry.'}</p>
-            <p className="mt-0.5 text-xs text-[#8E8E93]">Roblox UI Designer</p>
-          </div>
-        </div>
+          <span className="text-sm font-semibold">{content.site_name || 'project larry.'}</span>
+        </header>
 
-        <div className="border-b border-white/[0.07] pb-8">
-          <p className="mb-3 font-mono text-xs uppercase tracking-[0.18em] text-[#8E8E93]">404 / Page not found</p>
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Looks like you're lost.</h1>
-          <p className="mt-3 max-w-lg text-sm leading-6 text-[#8E8E93]">
-            This page doesn't exist or may have been moved. You can head back to the portfolio or explore some of the work below.
+        <section className="mt-24 max-w-xl sm:mt-32">
+          <p className="font-mono text-xs tracking-[0.16em] text-[#77777D]">404</p>
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Page not found.</h1>
+          <p className="mt-4 text-sm leading-6 text-[#8E8E93]">
+            The page you're looking for doesn't exist.
           </p>
-          <a href="/" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#F5F5F7] px-4 py-2.5 text-xs font-semibold text-[#0A0A0B] transition-opacity hover:opacity-85">
+          <a href="/" className="mt-7 inline-flex items-center gap-2 text-sm text-[#F5F5F7] transition-colors hover:text-white/60">
             <i className="bi bi-arrow-left" aria-hidden="true" />
             Back to portfolio
           </a>
-        </div>
+        </section>
 
-        <div className="mt-7">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xs font-medium text-white/75">You might like these</h2>
-            <span className="text-[10px] text-[#636368]">Selected projects</span>
-          </div>
+        <section className="mt-20 max-w-xl border-t border-white/[0.09] pt-5">
+          <h2 className="text-xs text-[#8E8E93]">Or take a look at</h2>
           {loading ? (
-            <div className="h-28 animate-pulse rounded-xl bg-white/[0.04]" />
+            <p className="mt-4 text-xs text-[#636368]">Loading projects...</p>
           ) : suggestions.length ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-3">
               {suggestions.map((project) => (
                 <a
                   key={project.id}
                   href={`/?p=${encodeURIComponent(project.id)}`}
-                  className="group overflow-hidden rounded-xl bg-white/[0.035] transition-colors hover:bg-white/[0.07]"
+                  className="flex items-center justify-between gap-4 border-b border-white/[0.07] py-3 text-sm transition-colors hover:text-white/60"
                 >
-                  <div className="aspect-[5/4] overflow-hidden bg-[#1C1C1E]">
-                    <ProjectThumb image={project.image} video={project.video} title={project.title} />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                    <span className="truncate text-xs text-white/75 group-hover:text-white">{project.title}</span>
-                    <i className="bi bi-arrow-up-right shrink-0 text-[10px] text-[#636368]" aria-hidden="true" />
-                  </div>
+                  <span>{project.title}</span>
+                  <span className="flex shrink-0 items-center gap-3 text-xs text-[#636368]">
+                    {project.year}
+                    <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                  </span>
                 </a>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#636368]">There aren't any featured previews available right now.</p>
+            <p className="mt-4 text-xs text-[#636368]">No project suggestions available.</p>
           )}
-        </div>
+        </section>
       </div>
     </main>
   );
