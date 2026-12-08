@@ -239,7 +239,7 @@ export default function Home() {
 
       <AnimatePresence>
         {lightbox && (
-          <Lightbox image={lightbox.image} title={lightbox.title} origin={lightbox.origin} onClose={() => setLightbox(null)} />
+          <Lightbox image={lightbox.image} title={lightbox.title} video={lightbox.video} origin={lightbox.origin} onClose={() => setLightbox(null)} />
         )}
       </AnimatePresence>
     </div>
