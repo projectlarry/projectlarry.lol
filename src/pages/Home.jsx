@@ -364,7 +364,9 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <ProjectList projects={projects} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                  <div className="md:max-h-[calc(100dvh-300px)] md:overflow-y-auto md:overscroll-contain md:pb-6 md:pr-1 md:[scrollbar-width:thin] md:[scrollbar-color:#2C2C2E_transparent] md:[mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
+                    <ProjectList projects={projects} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                  </div>
                   {activeProject && (
                     <motion.div
                       key={`m-${activeId}`}
