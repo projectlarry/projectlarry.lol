@@ -191,7 +191,6 @@ export default function Home() {
   // Quick filter: press / or just start typing on the Work tab.
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchActiveIndex, setSearchActiveIndex] = useState(0);
   const searchRef = useRef(null);
   const pageRef = useRef(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -200,7 +199,6 @@ export default function Home() {
     () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
     [projects, q]
   );
-  const suggestions = q ? shown.slice(0, 5) : [];
   useEffect(() => setSearchActiveIndex(0), [query]);
   const closeSearch = () => {
     setSearchOpen(false);
@@ -490,24 +488,18 @@ export default function Home() {
               {tab === 'work' && (
                 <div>
                   {searchOpen && (
-                    <div className="relative mb-3">
-                    <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
+                    <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
                       <i className="bi bi-search text-[11px] text-[#636368]" aria-hidden="true" />
                       <input
                         ref={searchRef}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Escape') closeSearch();
-                          else if (e.key === 'ArrowDown' && suggestions.length) {
+                          if (e.key === 'Escape') {
+                            closeSearch();
+                          } else if (e.key === 'Enter' && shown[0]) {
                             e.preventDefault();
-                            setSearchActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
-                          } else if (e.key === 'ArrowUp' && suggestions.length) {
-                            e.preventDefault();
-                            setSearchActiveIndex((i) => Math.max(i - 1, 0));
-                          } else if (e.key === 'Enter' && suggestions[searchActiveIndex]) {
-                            e.preventDefault();
-                            setActiveId(suggestions[searchActiveIndex].id);
+                            setActiveId(shown[0].id);
                             closeSearch();
                             e.currentTarget.blur();
                           }
@@ -517,50 +509,16 @@ export default function Home() {
                         autoComplete="off"
                         className="min-w-0 flex-1 bg-transparent text-[#F5F5F7] outline-none placeholder:text-[#636368]"
                       />
-                      <button onClick={closeSearch} aria-label="Close search" className="text-[#636368] transition-colors hover:text-white/80">
+                      <button
+                        onClick={closeSearch}
+                        aria-label="Close search"
+                        className="text-[#636368] transition-colors hover:text-white/80"
+                      >
                         <i className="bi bi-x-lg text-[10px]" aria-hidden="true" />
                       </button>
                     </div>
-                    {suggestions.length > 0 && (
-                      <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-white/[0.07] bg-[#141416] p-1.5 shadow-2xl shadow-black/40">
-                        <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-medium uppercase tracking-wider text-[#636368]">
-                          {shown.length} matching {shown.length === 1 ? 'project' : 'projects'}
-                        </div>
-                        {suggestions.map((project, index) => (
-                          <button
-                            key={project.id}
-                            onMouseEnter={() => setSearchActiveIndex(index)}
-                            onClick={() => {
-                              setActiveId(project.id);
-                              closeSearch();
-                            }}
-                            className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
-                              searchActiveIndex === index ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'
-                            }`}
-                          >
-                            <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md bg-[#242428]">
-                              {project.image || project.video ? (
-                                <ProjectThumb image={project.image} video={project.video} title={project.title} />
-                              ) : (
-                                <div className="flex h-full items-center justify-center">
-                                  <i className="bi bi-image text-xs text-white/20" aria-hidden="true" />
-                                </div>
-                              )}
-                            </div>
-                            <span className="min-w-0 flex-1 truncate text-xs text-[#F5F5F7]/85">{project.title}</span>
-                            <span className="shrink-0 text-[10px] text-[#636368]">{project.year}</span>
-                          </button>
-                        ))}
-                        {shown.length > 5 && (
-                          <p className="px-2.5 pb-1 pt-2 text-[10px] text-[#636368]">
-                            +{shown.length - 5} more. Keep typing to narrow results.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    </div>
                   )}
-                  <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-352px)]' : 'md:max-h-[calc(100dvh-300px)]'}>
+                  <ScrollArea className="md:max-h-[calc(100dvh-300px)]">
                     {q && shown.length === 0 && (
                       <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
                     )}
