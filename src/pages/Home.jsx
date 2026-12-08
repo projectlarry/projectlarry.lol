@@ -106,7 +106,7 @@ export default function Home() {
       <audio ref={audioRef} src={content.music_url} loop preload="auto" />
 
       <AnimatePresence>
-        {!entered && !loading && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
+        {!entered && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
       </AnimatePresence>
 
       <div className="flex w-full max-w-4xl flex-col md:flex-row items-start gap-8 md:px-8 px-6 my-16">
