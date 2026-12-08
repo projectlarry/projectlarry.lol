@@ -20,8 +20,15 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
       }
     };
     measure();
+    // re-measure whenever the stack or its cards change size, so the title stays lined up
+    const ro = new ResizeObserver(measure);
+    if (containerRef.current) ro.observe(containerRef.current);
+    if (firstCardRef.current) ro.observe(firstCardRef.current);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
 
   const activeIdx = Math.max(0, projects.findIndex((p) => p.id === activeId));
@@ -96,8 +103,9 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
               key={activeProject.id}
               initial={{ opacity: 0, y: 6, filter: 'blur(4px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
-              transition={{ duration: 0.35, ease: EASE }}
+              exit={{ opacity: 0, y: -4, filter: 'blur(4px)', transition: { duration: 0.15, ease: 'easeOut' } }}
+              // wait for the card stack to finish sliding (0.55s) before the new title shows up
+              transition={{ duration: 0.35, ease: EASE, delay: 0.5 }}
               className="absolute inset-0 truncate px-4 text-center text-sm font-medium leading-6 text-[#F5F5F7]"
             >
               {activeProject.title}
