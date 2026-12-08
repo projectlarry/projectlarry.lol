@@ -193,13 +193,13 @@ export default function Home() {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef(null);
   const pageRef = useRef(null);
+  const listScrollRef = useRef(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const q = query.trim().toLowerCase();
   const shown = useMemo(
     () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
     [projects, q]
   );
-  useEffect(() => setSearchActiveIndex(0), [query]);
   const closeSearch = () => {
     setSearchOpen(false);
     setQuery('');
@@ -235,11 +235,17 @@ export default function Home() {
 
   useEffect(() => {
     const page = pageRef.current;
-    if (!page) return;
-    const update = () => setShowBackToTop(page.scrollTop > 180);
+    const list = listScrollRef.current;
+    const update = () => setShowBackToTop(
+      (page?.scrollTop || 0) > 180 || (list?.scrollTop || 0) > 180
+    );
     update();
-    page.addEventListener('scroll', update, { passive: true });
-    return () => page.removeEventListener('scroll', update);
+    page?.addEventListener('scroll', update, { passive: true });
+    list?.addEventListener('scroll', update, { passive: true });
+    return () => {
+      page?.removeEventListener('scroll', update);
+      list?.removeEventListener('scroll', update);
+    };
   }, []);
 
   useEffect(() => {
@@ -251,6 +257,7 @@ export default function Home() {
       if (lightbox || !entered) return;
       e.preventDefault();
       pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.addEventListener('keydown', onHomeShortcut);
     return () => window.removeEventListener('keydown', onHomeShortcut);
@@ -518,7 +525,7 @@ export default function Home() {
                       </button>
                     </div>
                   )}
-                  <ScrollArea className="md:max-h-[calc(100dvh-300px)]">
+                  <ScrollArea scrollRef={listScrollRef} className="md:max-h-[calc(100dvh-300px)]">
                     {q && shown.length === 0 && (
                       <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
                     )}
@@ -597,7 +604,10 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.18 }}
-            onClick={() => pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => {
+              pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+              listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             aria-label="Back to top"
             data-tip="Back to top"
             data-tip-text="Or press the Home key."
