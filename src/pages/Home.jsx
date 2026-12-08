@@ -391,10 +391,14 @@ export default function Home() {
                   )}
                 </div>
               )}
-              {tab === 'about' && <AboutPanel content={content} />}
-              {tab === 'pricing' && <PricingPanel content={content} />}
-              {tab === 'tos' && <TOSPanel content={content} />}
-              {tab === 'faq' && <FAQPanel content={content} />}
+              {tab !== 'work' && (
+                <ScrollArea className="md:max-h-[calc(100dvh-300px)]">
+                  {tab === 'about' && <AboutPanel content={content} />}
+                  {tab === 'pricing' && <PricingPanel content={content} />}
+                  {tab === 'tos' && <TOSPanel content={content} />}
+                  {tab === 'faq' && <FAQPanel content={content} />}
+                </ScrollArea>
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
