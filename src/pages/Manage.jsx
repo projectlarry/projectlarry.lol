@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { defaultProjects, defaultContent } from '@/data/defaults';
 
-const inputClass = "w-full rounded-lg border border-white/10 bg-[#191a20] px-3 py-3 text-sm text-white outline-none focus:border-blue-400";
-const buttonClass = "rounded-lg bg-blue-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-400";
+const inputClass = "w-full rounded-xl border border-white/[0.09] bg-[#111113] px-4 py-3 text-sm text-[#F5F5F7] placeholder:text-[#626269] outline-none transition focus:border-white/30";
+const labelClass = "mb-2 block text-xs font-medium text-[#8E8E93]";
+const buttonClass = "rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-sm font-medium text-[#0A0A0B] transition hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-40";
+const secondaryClass = "rounded-xl border border-white/10 px-4 py-2.5 text-sm text-[#F5F5F7] transition hover:bg-white/[0.06]";
+const panelClass = "rounded-2xl border border-white/[0.08] bg-[#101012] p-5 sm:p-6";
 
 export default function Manage() {
   const [session, setSession] = useState(null);
@@ -15,6 +18,7 @@ export default function Manage() {
   const [tab, setTab] = useState('projects');
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -25,13 +29,15 @@ export default function Manage() {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => setSession(session)
+      (_event, currentSession) => setSession(currentSession)
     );
 
     return () => listener.subscription.unsubscribe();
   }, []);
 
   async function loadData() {
+    setLoading(true);
+
     const [p, c] = await Promise.all([
       supabase.from('projects').select('*').order('position'),
       supabase.from('site_content').select('data').eq('id', 1).maybeSingle()
@@ -52,71 +58,119 @@ export default function Manage() {
 
   async function login(e) {
     e.preventDefault();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setMessage('');
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
     if (error) setMessage(error.message);
+  }
+
+  async function uploadFile(file, projectId, type) {
+    if (!file?.size) return null;
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const path = `${projectId}/${type}-${Date.now()}-${safeName}`;
+
+    const { error } = await supabase.storage
+      .from('portfolio-assets')
+      .upload(path, file, {
+        upsert: true,
+        contentType: file.type || undefined
+      });
+
+    if (error) throw error;
+
+    return supabase.storage
+      .from('portfolio-assets')
+      .getPublicUrl(path).data.publicUrl;
   }
 
   async function saveProject(e) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const id = editing?.id || crypto.randomUUID();
-    let image = form.get('image') || '';
+    setSaving(true);
+    setMessage('');
 
-    const file = form.get('file');
-    if (file?.size) {
-      const path = `${id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const { error } = await supabase.storage.from('portfolio-assets').upload(path, file, { upsert: true });
-      if (error) return setMessage(error.message);
-      image = supabase.storage.from('portfolio-assets').getPublicUrl(path).data.publicUrl;
+    try {
+      const form = new FormData(e.currentTarget);
+      const id = editing?.id || crypto.randomUUID();
+
+      let image = form.get('image') || '';
+      let video = form.get('video') || '';
+
+      const imageFile = form.get('imageFile');
+      const videoFile = form.get('videoFile');
+
+      if (imageFile?.size) {
+        image = await uploadFile(imageFile, id, 'image');
+      }
+
+      if (videoFile?.size) {
+        video = await uploadFile(videoFile, id, 'video');
+      }
+
+      const project = {
+        id,
+        title: form.get('title'),
+        year: form.get('year') || '2026',
+        image,
+        video: video || null,
+        position: editing?.position ?? projects.length
+      };
+
+      const { error } = await supabase.from('projects').upsert(project);
+      if (error) throw error;
+
+      setEditing(null);
+      setMessage('Showcase saved successfully.');
+      await loadData();
+    } catch (error) {
+      setMessage(error.message || 'Something went wrong while uploading.');
+    } finally {
+      setSaving(false);
     }
-
-    const project = {
-      id,
-      title: form.get('title'),
-      year: form.get('year') || '2026',
-      image,
-      video: form.get('video') || null,
-      position: editing?.position ?? projects.length
-    };
-
-    const { error } = await supabase.from('projects').upsert(project);
-    if (error) return setMessage(error.message);
-
-    setEditing(null);
-    setMessage('Showcase saved.');
-    loadData();
   }
 
   async function deleteProject(id) {
     if (!confirm('Delete this showcase?')) return;
+
     const { error } = await supabase.from('projects').delete().eq('id', id);
+
     if (error) setMessage(error.message);
     else {
       setMessage('Showcase deleted.');
-      loadData();
+      await loadData();
     }
   }
 
   async function moveProject(index, direction) {
     const next = [...projects];
     const target = index + direction;
+
     if (target < 0 || target >= next.length) return;
 
     [next[index], next[target]] = [next[target], next[index]];
 
-    const updates = next.map((p, i) => ({
-      ...p,
+    const updates = next.map((project, i) => ({
+      ...project,
       position: i
     }));
 
     const { error } = await supabase.from('projects').upsert(updates);
+
     if (error) setMessage(error.message);
     else setProjects(updates);
   }
 
   async function saveContent(e) {
     e.preventDefault();
+    setSaving(true);
+    setMessage('');
+
     const form = new FormData(e.currentTarget);
+
     const updated = {
       ...content,
       about: form.get('about'),
@@ -139,111 +193,268 @@ export default function Manage() {
       setContent(updated);
       setMessage('Website settings saved.');
     }
+
+    setSaving(false);
   }
 
   async function importDefaults() {
     if (!confirm('Import your existing default showcases?')) return;
 
-    const rows = defaultProjects.map((p, i) => ({
-      ...p,
+    const rows = defaultProjects.map((project, i) => ({
+      ...project,
       position: i
     }));
 
     const { error } = await supabase.from('projects').upsert(rows);
+
     if (error) setMessage(error.message);
     else {
       setMessage('Existing showcases imported.');
-      loadData();
+      await loadData();
     }
   }
 
   if (!supabase) {
-    return <main className="min-h-screen bg-[#0a0a0b] p-10 text-white">
-      <h1 className="text-2xl font-semibold">Supabase configuration missing</h1>
-      <p className="mt-3 text-white/60">Add your Supabase environment variables before using Manage.</p>
-    </main>;
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#0A0A0B] p-6 text-[#F5F5F7]">
+        <p>Supabase configuration is missing.</p>
+      </main>
+    );
   }
 
   if (!session) {
-    return <main className="flex min-h-screen items-center justify-center bg-[#0a0a0b] p-5 text-white">
-      <form onSubmit={login} className="w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-[#121318] p-7">
-        <h1 className="text-2xl font-semibold">project larry.</h1>
-        <p className="text-sm text-white/50">Portfolio management</p>
-        <input className={inputClass} type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
-        <input className={inputClass} type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
-        <button className={`${buttonClass} w-full`}>Sign in</button>
-        {message && <p className="text-sm text-red-400">{message}</p>}
-      </form>
-    </main>;
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#0A0A0B] px-5 text-[#F5F5F7]">
+        <form onSubmit={login} className="w-full max-w-sm">
+          <div className="mb-9">
+            <h1 className="text-xl font-semibold tracking-tight">project larry.</h1>
+            <p className="mt-1 text-sm text-[#8E8E93]">Portfolio management</p>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className={labelClass}>Email</label>
+              <input className={inputClass} type="email" placeholder="Email address" value={email} onChange={e => setEmail(e.target.value)} required />
+            </div>
+            <div>
+              <label className={labelClass}>Password</label>
+              <input className={inputClass} type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
+            </div>
+            <button className={`${buttonClass} w-full`} type="submit">Sign in</button>
+          </div>
+
+          {message && <p className="mt-4 text-sm text-red-400">{message}</p>}
+        </form>
+      </main>
+    );
   }
 
-  return <main className="min-h-screen bg-[#0a0a0b] px-5 py-10 text-white">
-    <div className="mx-auto max-w-5xl">
-      <header className="mb-8 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">project larry.</h1>
-          <p className="text-sm text-white/45">Portfolio management</p>
-        </div>
-        <button className="rounded-lg border border-white/10 px-4 py-2 text-sm" onClick={() => supabase.auth.signOut()}>Sign out</button>
-      </header>
-
-      <nav className="mb-7 flex gap-5 border-b border-white/10 pb-3 text-sm">
-        <button onClick={() => setTab('projects')} className={tab === 'projects' ? 'text-white' : 'text-white/40'}>Showcases</button>
-        <button onClick={() => setTab('settings')} className={tab === 'settings' ? 'text-white' : 'text-white/40'}>Website settings</button>
-      </nav>
-
-      {message && <p className="mb-5 text-sm text-blue-300">{message}</p>}
-
-      {tab === 'projects' && <>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-medium">Showcases ({projects.length})</h2>
-          <div className="flex gap-2">
-            {!projects.length && <button className="rounded-lg border border-white/15 px-3 py-2 text-sm" onClick={importDefaults}>Import existing projects</button>}
-            <button className={buttonClass} onClick={() => setEditing({})}>Add showcase</button>
+  return (
+    <main className="min-h-screen bg-[#0A0A0B] px-5 py-10 text-[#F5F5F7] sm:px-8">
+      <div className="mx-auto max-w-4xl">
+        <header className="mb-12 flex items-center justify-between">
+          <div>
+            <a href="/" className="text-base font-semibold tracking-tight hover:opacity-70">project larry.</a>
+            <p className="mt-1 text-xs text-[#8E8E93]">Portfolio management</p>
           </div>
+          <button className={secondaryClass} onClick={() => supabase.auth.signOut()}>
+            Sign out
+          </button>
+        </header>
+
+        <div className="mb-8">
+          <p className="mb-2 text-xs text-[#8E8E93]">DASHBOARD</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Manage your portfolio</h1>
+          <p className="mt-2 text-sm text-[#8E8E93]">Update your showcases and website content.</p>
         </div>
 
-        {editing !== null && <form onSubmit={saveProject} className="mb-6 space-y-3 rounded-xl border border-white/10 bg-[#121318] p-5">
-          <h3 className="font-medium">{editing.id ? 'Edit showcase' : 'New showcase'}</h3>
-          <input name="title" className={inputClass} placeholder="Project title" defaultValue={editing.title || ''} required />
-          <input name="year" className={inputClass} placeholder="Year" defaultValue={editing.year || '2026'} />
-          <input name="image" className={inputClass} placeholder="Image URL (optional)" defaultValue={editing.image || ''} />
-          <input name="video" className={inputClass} placeholder="Video URL (optional)" defaultValue={editing.video || ''} />
-          <label className="block text-sm text-white/60">Upload showcase image<input name="file" type="file" accept="image/*" className="mt-2 block w-full text-sm" /></label>
-          <div className="flex gap-2">
-            <button className={buttonClass}>Save showcase</button>
-            <button type="button" className="rounded-lg border border-white/15 px-4" onClick={() => setEditing(null)}>Cancel</button>
-          </div>
-        </form>}
+        <nav className="mb-8 flex gap-6 border-b border-white/[0.08]">
+          <button onClick={() => setTab('projects')} className={`relative pb-3 text-sm transition ${tab === 'projects' ? 'text-white' : 'text-[#77777E] hover:text-white'}`}>
+            Showcases
+            {tab === 'projects' && <span className="absolute bottom-0 left-0 h-px w-full bg-white" />}
+          </button>
+          <button onClick={() => setTab('settings')} className={`relative pb-3 text-sm transition ${tab === 'settings' ? 'text-white' : 'text-[#77777E] hover:text-white'}`}>
+            Website settings
+            {tab === 'settings' && <span className="absolute bottom-0 left-0 h-px w-full bg-white" />}
+          </button>
+        </nav>
 
-        <div className="space-y-2">
-          {projects.map((p, i) => <article key={p.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-[#121318] p-4">
-            {p.image && <img src={p.image} className="h-16 w-24 rounded-lg object-cover" />}
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{p.title}</p>
-              <p className="text-xs text-white/40">{p.year}</p>
+        {message && (
+          <div className="mb-6 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm text-[#C7C7CC]">
+            {message}
+          </div>
+        )}
+
+        {tab === 'projects' && (
+          <>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-medium">Your showcases</h2>
+                <p className="mt-1 text-xs text-[#8E8E93]">{projects.length} projects</p>
+              </div>
+              <div className="flex gap-2">
+                {!projects.length && (
+                  <button className={secondaryClass} onClick={importDefaults}>Import existing</button>
+                )}
+                <button className={buttonClass} onClick={() => setEditing({})}>+ Add showcase</button>
+              </div>
             </div>
-            <button className="text-sm text-white/50" onClick={() => moveProject(i, -1)}>↑</button>
-            <button className="text-sm text-white/50" onClick={() => moveProject(i, 1)}>↓</button>
-            <button className="text-sm text-blue-300" onClick={() => setEditing(p)}>Edit</button>
-            <button className="text-sm text-red-400" onClick={() => deleteProject(p.id)}>Delete</button>
-          </article>)}
-        </div>
-      </>}
 
-      {tab === 'settings' && <form onSubmit={saveContent} className="space-y-4 rounded-xl border border-white/10 bg-[#121318] p-5">
-        <h2 className="text-xl font-medium">Website settings</h2>
-        <label className="block text-sm text-white/60">About<textarea name="about" className={inputClass} defaultValue={content.about} /></label>
-        <label className="block text-sm text-white/60">Discord username<input name="discord_username" className={inputClass} defaultValue={content.discord_username} /></label>
-        <label className="block text-sm text-white/60">Discord link<input name="discord_link" className={inputClass} defaultValue={content.discord_link} /></label>
-        <label className="block text-sm text-white/60">Background music URL<input name="music_url" className={inputClass} defaultValue={content.music_url} /></label>
-        <label className="block text-sm text-white/60">Music volume<input name="music_volume" type="number" min="0" max="100" className={inputClass} defaultValue={content.music_volume} /></label>
-        <label className="block text-sm text-white/60">Custom UI minimum price<input name="pricing_custom_min" type="number" className={inputClass} defaultValue={content.pricing_custom_min} /></label>
-        <label className="block text-sm text-white/60">Custom UI maximum price<input name="pricing_custom_max" type="number" className={inputClass} defaultValue={content.pricing_custom_max} /></label>
-        <label className="block text-sm text-white/60">Imported UI price<input name="pricing_imported" type="number" className={inputClass} defaultValue={content.pricing_imported} /></label>
-        <button className={buttonClass}>Save website settings</button>
-      </form>}
-      {loading && <p className="mt-5 text-sm text-white/40">Loading...</p>}
-    </div>
-  </main>;
+            {editing !== null && (
+              <form onSubmit={saveProject} className={`${panelClass} mb-6 space-y-5`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-medium">{editing.id ? 'Edit showcase' : 'New showcase'}</h3>
+                  <button type="button" className="text-sm text-[#8E8E93] hover:text-white" onClick={() => setEditing(null)}>Close</button>
+                </div>
+
+                <div>
+                  <label className={labelClass}>Project title</label>
+                  <input name="title" className={inputClass} placeholder="Enter project title" defaultValue={editing.title || ''} required />
+                </div>
+
+                <div>
+                  <label className={labelClass}>Year</label>
+                  <input name="year" className={inputClass} placeholder="2026" defaultValue={editing.year || '2026'} />
+                </div>
+
+                <div className="grid gap-5 md:grid-cols-2">
+                  <div>
+                    <label className={labelClass}>Showcase image</label>
+                    {editing.image && (
+                      <img src={editing.image} alt="Current showcase" className="mb-3 aspect-video w-full rounded-xl border border-white/10 object-cover" />
+                    )}
+                    <input name="image" className={inputClass} placeholder="Image URL (optional)" defaultValue={editing.image || ''} />
+                    <label className="mt-3 block cursor-pointer rounded-xl border border-dashed border-white/15 bg-white/[0.025] p-4 text-center transition hover:bg-white/[0.06]">
+                      <span className="text-sm text-[#F5F5F7]">Choose image file</span>
+                      <span className="mt-1 block text-xs text-[#8E8E93]">PNG, JPG, WEBP, GIF</span>
+                      <input name="imageFile" type="file" accept="image/*" className="mt-3 block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white" />
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Showcase video</label>
+                    {editing.video && (
+                      <p className="mb-3 break-all text-xs text-[#8E8E93]">Current video: {editing.video}</p>
+                    )}
+                    <input name="video" className={inputClass} placeholder="Video URL (optional)" defaultValue={editing.video || ''} />
+                    <label className="mt-3 block cursor-pointer rounded-xl border border-dashed border-white/15 bg-white/[0.025] p-4 text-center transition hover:bg-white/[0.06]">
+                      <span className="text-sm text-[#F5F5F7]">Choose video file</span>
+                      <span className="mt-1 block text-xs text-[#8E8E93]">MP4, WEBM, MOV</span>
+                      <input name="videoFile" type="file" accept="video/*" className="mt-3 block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white" />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 border-t border-white/[0.08] pt-5">
+                  <button className={buttonClass} disabled={saving}>
+                    {saving ? 'Uploading and saving...' : 'Save showcase'}
+                  </button>
+                  <button type="button" className={secondaryClass} onClick={() => setEditing(null)}>Cancel</button>
+                </div>
+              </form>
+            )}
+
+            <div className="space-y-2">
+              {loading ? (
+                <p className="py-10 text-center text-sm text-[#8E8E93]">Loading showcases...</p>
+              ) : projects.length === 0 ? (
+                <div className={`${panelClass} py-12 text-center`}>
+                  <p className="text-sm text-[#8E8E93]">No showcases yet.</p>
+                  <p className="mt-1 text-xs text-[#626269]">Add your first project to get started.</p>
+                </div>
+              ) : projects.map((project, i) => (
+                <article key={project.id} className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.07] bg-[#101012] p-3 transition hover:border-white/[0.15]">
+                  {project.image ? (
+                    <img src={project.image} alt={project.title} className="h-16 w-24 rounded-lg bg-[#1C1C1E] object-cover" />
+                  ) : (
+                    <div className="flex h-16 w-24 items-center justify-center rounded-lg bg-[#1C1C1E] text-xs text-[#626269]">No image</div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{project.title}</p>
+                    <p className="mt-1 text-xs text-[#8E8E93]">{project.year}{project.video ? ' · Video attached' : ''}</p>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button title="Move up" className="rounded-lg px-2 py-2 text-sm text-[#8E8E93] hover:bg-white/[0.07] hover:text-white" onClick={() => moveProject(i, -1)}>↑</button>
+                    <button title="Move down" className="rounded-lg px-2 py-2 text-sm text-[#8E8E93] hover:bg-white/[0.07] hover:text-white" onClick={() => moveProject(i, 1)}>↓</button>
+                    <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => setEditing(project)}>Edit</button>
+                    <button className="rounded-lg px-3 py-2 text-xs text-red-400 hover:bg-red-400/10" onClick={() => deleteProject(project.id)}>Delete</button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'settings' && (
+          <form onSubmit={saveContent} className={`${panelClass} space-y-5`}>
+            <div>
+              <h2 className="font-medium">Website settings</h2>
+              <p className="mt-1 text-xs text-[#8E8E93]">Changes here update the public portfolio.</p>
+            </div>
+
+            <div>
+              <label className={labelClass}>About</label>
+              <textarea name="about" className={`${inputClass} min-h-32 resize-y`} defaultValue={content.about} />
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label className={labelClass}>Discord username</label>
+                <input name="discord_username" className={inputClass} defaultValue={content.discord_username} />
+              </div>
+              <div>
+                <label className={labelClass}>Discord link</label>
+                <input name="discord_link" className={inputClass} defaultValue={content.discord_link} />
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Background music</h3>
+              <div className="space-y-4">
+                <div>
+                  <label className={labelClass}>Music URL</label>
+                  <input name="music_url" className={inputClass} defaultValue={content.music_url} />
+                </div>
+                <div>
+                  <label className={labelClass}>Music volume (0–100)</label>
+                  <input name="music_volume" type="number" min="0" max="100" className={inputClass} defaultValue={content.music_volume} />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="mb-4 text-sm font-medium">Pricing</h3>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div>
+                  <label className={labelClass}>Custom UI minimum</label>
+                  <input name="pricing_custom_min" type="number" className={inputClass} defaultValue={content.pricing_custom_min} />
+                </div>
+                <div>
+                  <label className={labelClass}>Custom UI maximum</label>
+                  <input name="pricing_custom_max" type="number" className={inputClass} defaultValue={content.pricing_custom_max} />
+                </div>
+                <div>
+                  <label className={labelClass}>Imported UI price</label>
+                  <input name="pricing_imported" type="number" className={inputClass} defaultValue={content.pricing_imported} />
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
+              <button className={buttonClass} disabled={saving}>
+                {saving ? 'Saving...' : 'Save website settings'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <footer className="mt-12 flex items-center justify-between border-t border-white/[0.07] pt-5 text-xs text-[#626269]">
+          <span>project larry.</span>
+          <a href="/" className="transition hover:text-white">View portfolio ↗</a>
+        </footer>
+      </div>
+    </main>
+  );
 }
