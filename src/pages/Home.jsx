@@ -268,7 +268,7 @@ export default function Home() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] md:h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex flex-col pt-14 md:pt-6 md:pb-14">
+    <div className="relative min-h-[100dvh] md:h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex flex-col pt-14 md:pt-10 md:pb-14">
       <audio
         key={musicCors ? 'music-cors' : 'music-plain'}
         ref={audioRef}
@@ -288,11 +288,11 @@ export default function Home() {
         {!entered && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
       </AnimatePresence>
 
-      <div ref={fitBoxRef} className="flex w-full justify-center md:min-h-0 md:flex-1 md:items-center">
+      <div ref={fitBoxRef} className="flex w-full justify-center md:min-h-0 md:flex-1 md:items-start">
       <div
         ref={fitContentRef}
         style={{ transform: fitScale < 1 ? `scale(${fitScale})` : undefined }}
-        className="flex w-full max-w-4xl flex-shrink-0 flex-col md:flex-row items-start gap-8 md:px-8 px-6 my-16 md:my-0 md:min-h-[664px]"
+        className="flex w-full max-w-4xl origin-top flex-shrink-0 flex-col md:flex-row items-start gap-8 md:px-8 px-6 my-16 md:my-0 md:min-h-[664px]"
       >
         {/* Left Column */}
         <div className="w-full md:w-[44%] flex-shrink-0 flex flex-col">
