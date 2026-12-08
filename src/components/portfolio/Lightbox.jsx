@@ -142,7 +142,7 @@ const SHORTCUTS = {
 };
 
 const Kbd = ({ children }) => (
-  <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-white/15 bg-white/[0.06] px-1.5 font-sans text-[10px] font-medium leading-none text-white/85">
+  <kbd className="font-sans text-[12px] font-semibold leading-none tracking-wide text-[#91bfff]">
     {children}
   </kbd>
 );
@@ -185,10 +185,10 @@ function KeyHints({ video, browse, box }) {
           style={box}
           className="pointer-events-none absolute z-20 flex justify-center"
         >
-          <div className="flex h-9 items-center gap-0 whitespace-nowrap rounded-lg border border-white/[0.09] bg-[#101820]/90 px-3 text-[11px] font-medium text-white/70 shadow-[0_6px_24px_rgba(0,0,0,0.22)] backdrop-blur-sm">
+          <div className="flex h-11 items-center gap-0 whitespace-nowrap rounded-xl border border-white/[0.11] bg-[#111c29]/85 px-5 text-[12px] font-medium text-white/75 shadow-lg shadow-black/20 backdrop-blur-xl">
             {items.map(([keys, label]) => (
-              <span key={label} className="flex items-center gap-2.5 border-r border-white/10 px-3 first:pl-0 last:border-0 last:pr-0">
-                <span className="flex items-center gap-1">
+              <span key={label} className="flex items-center gap-2.5 border-r border-white/[0.12] px-4 first:pl-0 last:border-0 last:pr-0">
+                <span className="flex items-center gap-1.5">
                   {keys.map((k) => (
                     <Kbd key={k}>{k}</Kbd>
                   ))}
