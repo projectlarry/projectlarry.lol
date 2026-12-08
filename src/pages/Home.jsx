@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play } from 'lucide-react';
 import ProjectList from '@/components/portfolio/ProjectList';
@@ -13,6 +13,12 @@ import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 
 export default function Home() {
+  useLayoutEffect(() => {
+    const root = document.getElementById('root');
+    if (root) root.style.visibility = 'visible';
+  }, []);
+
+
   const { projects, content, loading } = usePortfolioData();
 
   useEffect(() => {
