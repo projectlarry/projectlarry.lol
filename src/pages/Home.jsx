@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import ProjectList from '@/components/portfolio/ProjectList';
+import ScrollArea from '@/components/ScrollArea';
 import ProjectStack from '@/components/portfolio/ProjectStack';
 import AboutPanel from '@/components/portfolio/AboutPanel';
 import PricingPanel from '@/components/portfolio/PricingPanel';
@@ -364,9 +365,9 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <div className="md:max-h-[calc(100dvh-300px)] md:overflow-y-auto md:overscroll-contain md:pb-6 md:pr-1 md:[scrollbar-width:thin] md:[scrollbar-color:#2C2C2E_transparent] md:[mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
+                  <ScrollArea className="md:max-h-[calc(100dvh-300px)]">
                     <ProjectList projects={projects} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
-                  </div>
+                  </ScrollArea>
                   {activeProject && (
                     <motion.div
                       key={`m-${activeId}`}
