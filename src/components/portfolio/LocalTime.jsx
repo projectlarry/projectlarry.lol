@@ -20,7 +20,7 @@ export default function LocalTime() {
 
   return (
     <span className="hidden items-center gap-2 sm:flex">
-      <span className="h-[3px] w-[3px] rounded-full bg-white/25" aria-hidden="true" />
+      <span className="h-3 w-px bg-white/20" aria-hidden="true" />
       <span
         data-tip="My local time"
         data-tip-text="So you know when I'm likely to reply."

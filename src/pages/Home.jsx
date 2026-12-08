@@ -484,13 +484,13 @@ export default function Home() {
                       </button>
                     </div>
                   )}
-                  <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-376px)]' : 'md:max-h-[calc(100dvh-324px)]'}>
+                  <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-352px)]' : 'md:max-h-[calc(100dvh-300px)]'}>
                     {q && shown.length === 0 && (
                       <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
                     )}
                     <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   </ScrollArea>
-                  {updated && <p className="mt-2 px-3 text-[11px] text-[#636368]">Updated {updated}</p>}
+                  {updated && <p className="mt-2 px-3 text-[11px] text-[#636368] md:hidden">Updated {updated}</p>}
                   {activeProject && shown.length > 0 && (
                     <motion.div
                       key={`m-${activeId}`}
@@ -550,6 +550,11 @@ export default function Home() {
         </AnimatePresence>
       </div>
       </div>
+
+      {/* Bottom-left corner on wider screens; phones show it under the list instead. */}
+      {tab === 'work' && updated && (
+        <p className="absolute bottom-6 left-6 hidden text-[11px] text-[#636368] md:block">Updated {updated}</p>
+      )}
 
       {/* Footer */}
       <footer className="absolute bottom-4 md:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
