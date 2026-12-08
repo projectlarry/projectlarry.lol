@@ -1,4 +1,6 @@
-export default function ProjectList({ projects, activeId, onSelect, onOpen }) {
+import { newTimeLeft } from '@/lib/newTag';
+
+export default function ProjectList({ projects, newTags, activeId, onSelect, onOpen }) {
   return (
     <div className="flex flex-col gap-0.5">
       {projects.map((project) => {
@@ -14,6 +16,9 @@ export default function ProjectList({ projects, activeId, onSelect, onOpen }) {
           >
             <span className={`flex min-w-0 items-center gap-2 text-sm leading-5 transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
               <span className="truncate">{project.title}</span>
+              {newTimeLeft(newTags?.[project.id]) > 0 && (
+                <span className="shrink-0 rounded-full bg-[#F5F5F7] px-1.5 text-[10px] font-semibold leading-4 text-[#0A0A0B]">New</span>
+              )}
               {project.video && (
                 <i
                   className={`bi ${isActive ? 'bi-file-earmark-play-fill' : 'bi-file-earmark-play'} flex shrink-0 items-center text-[14px] leading-none [&::before]:!align-top`}

@@ -70,6 +70,7 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* The thumbnail morphs into place first, exactly like the card it came from */}
+        {image && <div className="shimmer absolute inset-0" />}
         {image && (
           <img src={image} alt={title} draggable={false} className="absolute inset-0 h-full w-full object-cover" />
         )}

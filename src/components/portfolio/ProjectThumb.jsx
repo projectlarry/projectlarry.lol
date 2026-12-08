@@ -5,8 +5,22 @@ import { useVideoThumb } from '@/lib/videoThumb';
 export default function ProjectThumb({ image, video, title }) {
   const thumb = useVideoThumb(image ? null : video);
   const [shown, setShown] = useState(false);
+  const [loadedImage, setLoadedImage] = useState(null);
 
-  if (image) return <img src={image} alt={title} className="h-full w-full object-cover" />;
+  if (image) {
+    return (
+      <div className="relative h-full w-full">
+        {loadedImage !== image && <div className="shimmer absolute inset-0" />}
+        <img
+          src={image}
+          alt={title}
+          onLoad={() => setLoadedImage(image)}
+          onError={() => setLoadedImage(image)}
+          className={`relative h-full w-full object-cover transition-opacity duration-300 ${loadedImage === image ? 'opacity-100' : 'opacity-0'}`}
+        />
+      </div>
+    );
+  }
 
   if (thumb) {
     return (
@@ -39,5 +53,5 @@ export default function ProjectThumb({ image, video, title }) {
   }
 
   // Still working on it.
-  return <div className="h-full w-full animate-pulse bg-[#1C1C1E]" />;
+  return <div className="shimmer h-full w-full" />;
 }

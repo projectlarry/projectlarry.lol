@@ -297,7 +297,7 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <ProjectList projects={projects} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                  <ProjectList projects={projects} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   {activeProject && (
                     <motion.div
                       key={`m-${activeId}`}

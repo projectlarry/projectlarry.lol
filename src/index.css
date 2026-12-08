@@ -184,3 +184,12 @@
   object-fit: cover;
   border-radius: 8px;
 }
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.shimmer {
+  background: linear-gradient(100deg, #1C1C1E 40%, #2C2C2E 50%, #1C1C1E 60%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}

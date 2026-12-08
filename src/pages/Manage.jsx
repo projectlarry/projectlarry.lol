@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { defaultProjects, defaultContent } from '@/data/defaults';
+import { newTimeLeft } from '@/lib/newTag';
 
 const inputClass = "w-full rounded-xl border border-white/[0.09] bg-[#111113] px-4 py-3 text-sm text-[#F5F5F7] placeholder:text-[#626269] outline-none transition focus:border-white/30";
 const labelClass = "mb-2 block text-xs font-medium text-[#8E8E93]";
@@ -148,6 +149,28 @@ export default function Manage() {
       setMessage('Showcase deleted.');
       await loadData();
     }
+  }
+
+  async function toggleNew(id) {
+    setMessage('');
+
+    // Start from what's saved right now, so nothing else gets overwritten.
+    const current = await supabase.from('site_content').select('data').eq('id', 1).maybeSingle();
+    if (current.error) return setMessage(current.error.message);
+
+    const data = current.data?.data || {};
+    const tags = Object.fromEntries(
+      Object.entries(data.new_tags || {}).filter(([, taggedAt]) => newTimeLeft(taggedAt) > 0)
+    );
+    const removing = Boolean(tags[id]);
+    if (removing) delete tags[id];
+    else tags[id] = new Date().toISOString();
+
+    const { error } = await supabase.from('site_content').upsert({ id: 1, data: { ...data, new_tags: tags } });
+    if (error) return setMessage(error.message);
+
+    setContent(previous => ({ ...previous, new_tags: tags }));
+    setMessage(removing ? '"New" tag removed.' : 'Tagged as "New" for 3 days.');
   }
 
   async function moveProject(index, direction) {
@@ -441,6 +464,15 @@ export default function Manage() {
                   <div className="flex items-center gap-1">
                     <button title="Move up" className="rounded-lg px-2 py-2 text-sm text-[#8E8E93] hover:bg-white/[0.07] hover:text-white" onClick={() => moveProject(i, -1)}>↑</button>
                     <button title="Move down" className="rounded-lg px-2 py-2 text-sm text-[#8E8E93] hover:bg-white/[0.07] hover:text-white" onClick={() => moveProject(i, 1)}>↓</button>
+                    <button
+                      title={newTimeLeft(content.new_tags?.[project.id]) ? 'Remove the New tag' : 'Show a New tag for 3 days'}
+                      className={`rounded-lg px-3 py-2 text-xs ${newTimeLeft(content.new_tags?.[project.id]) ? 'bg-[#F5F5F7] font-medium text-[#0A0A0B]' : 'text-[#C7C7CC] hover:bg-white/[0.07]'}`}
+                      onClick={() => toggleNew(project.id)}
+                    >
+                      {newTimeLeft(content.new_tags?.[project.id])
+                        ? `New · ${Math.ceil(newTimeLeft(content.new_tags[project.id]) / 3600000)}h left`
+                        : 'Mark new'}
+                    </button>
                     <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => setEditing(project)}>Edit</button>
                     <button className="rounded-lg px-3 py-2 text-xs text-red-400 hover:bg-red-400/10" onClick={() => deleteProject(project.id)}>Delete</button>
                   </div>
