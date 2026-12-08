@@ -13,20 +13,12 @@ export default function ProjectList({ projects, activeId, onSelect, onOpen }) {
             }`}
           >
             <span className={`flex min-w-0 items-center gap-2 text-sm transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
-              <span className="truncate">{project.title}</span>
               {project.video && (
-                <span
-                  title="Has video"
-                  className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full transition-colors ${
-                    isActive ? 'bg-white/15 text-[#F5F5F7]' : 'bg-white/[0.07] text-[#F5F5F7]/50'
-                  }`}
-                >
-                  <i className="bi bi-play-fill ml-px text-[11px] leading-none" aria-hidden="true" />
-                  <span className="sr-only">(video)</span>
-                </span>
+                <i className="bi bi-camera-video-fill shrink-0 text-[13px] leading-none" title="Has video" aria-label="Has video" />
               )}
+              <span className="truncate">{project.title}</span>
             </span>
-            <span className="text-xs text-[#8E8E93]">{project.year}</span>
+            <span className="shrink-0 text-xs text-[#8E8E93]">{project.year}</span>
           </button>
         );
       })}

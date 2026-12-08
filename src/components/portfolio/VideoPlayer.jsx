@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { createFader } from '@/lib/audioFade';
 
 const fmt = (s) => {
   if (!isFinite(s) || isNaN(s)) return '0:00';
@@ -7,7 +8,7 @@ const fmt = (s) => {
   return `${m}:${sec.toString().padStart(2, '0')}`;
 };
 
-export default function VideoPlayer({ src, poster, title, autoPlay = true, onReady }) {
+export default function VideoPlayer({ src, poster, title, autoPlay = true, onReady, closing = false }) {
   const videoRef = useRef(null);
   const boxRef = useRef(null);
   const trackRef = useRef(null);
@@ -18,6 +19,17 @@ export default function VideoPlayer({ src, poster, title, autoPlay = true, onRea
   const hideTimer = useRef(null);
   const scrubbing = useRef(false);
   const lastSec = useRef(-1);
+  const faderRef = useRef(null);
+  const [cors, setCors] = useState(true);
+
+  const ensureFader = () => {
+    const v = videoRef.current;
+    if (!v) return null;
+    if (!faderRef.current || faderRef.current.el !== v) {
+      faderRef.current = createFader(v, () => 1, { requireRunning: true });
+    }
+    return faderRef.current;
+  };
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -67,7 +79,13 @@ export default function VideoPlayer({ src, poster, title, autoPlay = true, onRea
       v.play().catch(() => {});
     });
     boxRef.current?.focus({ preventScroll: true });
-  }, [src, autoPlay]);
+  }, [src, autoPlay, cors]);
+
+  // Lightbox is closing: fade the video's sound out instead of cutting it.
+  useEffect(() => {
+    if (!closing) return;
+    ensureFader()?.fade(0, 350, () => videoRef.current?.pause());
+  }, [closing]);
 
   useEffect(() => {
     const onFs = () =>
@@ -197,7 +215,10 @@ export default function VideoPlayer({ src, poster, title, autoPlay = true, onRea
         }
       >
         <video
+          key={cors ? 'video-cors' : 'video-plain'}
           ref={videoRef}
+          crossOrigin={cors ? 'anonymous' : undefined}
+          onError={() => cors && setCors(false)}
           src={src}
           poster={poster}
           playsInline
@@ -217,7 +238,10 @@ export default function VideoPlayer({ src, poster, title, autoPlay = true, onRea
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onWaiting={() => setWaiting(true)}
-          onPlaying={() => setWaiting(false)}
+          onPlaying={() => {
+            setWaiting(false);
+            ensureFader();
+          }}
           onCanPlay={() => {
             setWaiting(false);
             onReady?.();

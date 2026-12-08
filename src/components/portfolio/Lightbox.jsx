@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import { X } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 
@@ -14,6 +14,7 @@ const readRatio = (src) => {
 };
 
 export default function Lightbox({ image, title, video, origin, onClose }) {
+  const isPresent = useIsPresent();
   const [ratio, setRatio] = useState(() => readRatio(image) || 16 / 9);
   const [opened, setOpened] = useState(false); // open animation finished
   const [ready, setReady] = useState(false); // video has a frame to show
@@ -58,12 +59,6 @@ export default function Lightbox({ image, title, video, origin, onClose }) {
       onClick={onClose}
       className="fixed inset-0 z-50 bg-black/90"
     >
-      <button
-        onClick={onClose}
-        className="absolute top-5 right-5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 border border-white/20 text-white transition-colors hover:bg-white/20"
-      >
-        <X className="h-5 w-5" />
-      </button>
       <motion.div
         style={{
           position: 'absolute',
@@ -108,11 +103,24 @@ export default function Lightbox({ image, title, video, origin, onClose }) {
                 title={title}
                 autoPlay={opened}
                 onReady={() => setReady(true)}
+                closing={!isPresent}
               />
             </motion.div>
           </>
         )}
       </motion.div>
+      <motion.button
+        onClick={onClose}
+        aria-label="Close"
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, transition: { duration: 0.1 } }}
+        transition={{ duration: 0.3, delay: 0.25, ease: EASE }}
+        style={{ left: tLeft + tW - 48, top: tTop + 12 }}
+        className="absolute z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70"
+      >
+        <X className="h-4 w-4" />
+      </motion.button>
     </motion.div>
   );
 }

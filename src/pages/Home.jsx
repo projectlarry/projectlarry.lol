@@ -11,6 +11,7 @@ import Lightbox from '@/components/portfolio/Lightbox';
 import IntroOverlay from '@/components/portfolio/IntroOverlay';
 import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
+import { createFader } from '@/lib/audioFade';
 
 // Fades the top/bottom edge of a scroll area only when there is more content that way.
 function useScrollFade() {
@@ -104,34 +105,50 @@ export default function Home() {
   const [profileLoaded, setProfileLoaded] = useState(false);
   const audioRef = useRef(null);
 
-  // Fade the background music out while a video is open, and back in when it closes.
+  // Music fades go through src/lib/audioFade (smooth Web Audio ramps when the host allows CORS).
+  const [musicCors, setMusicCors] = useState(true);
+  const musicGraph = useRef(null);
+  const contentRef = useRef(content);
+  contentRef.current = content;
+  const musicVol = () => Math.min(1, Math.max(0, (contentRef.current.music_volume ?? 2) / 100));
+
+  const getMusicFader = () => {
+    const audio = audioRef.current;
+    if (!audio) return null;
+    if (!musicGraph.current || musicGraph.current.el !== audio) {
+      musicGraph.current = createFader(audio, musicVol);
+    }
+    return musicGraph.current;
+  };
+  const setupMusicGraph = () => {
+    getMusicFader();
+  };
+  const fadeMusic = (level, ms, done) => getMusicFader()?.fade(level, ms, done);
+
+  // If the music host doesn't allow CORS, reload it as a plain element and keep it playing.
+  useEffect(() => {
+    if (musicCors || !entered) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = musicVol();
+    audio.play().catch(() => {});
+  }, [musicCors]);
+
+  // Fade the music out while a video is open, and back in when it closes.
   const videoOpen = !!lightbox?.video;
   const musicWasPlaying = useRef(false);
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !entered) return;
-    const target = videoOpen ? 0 : Math.min(1, Math.max(0, (content.music_volume ?? 2) / 100));
     if (videoOpen) {
       musicWasPlaying.current = !audio.paused;
       if (audio.paused) return;
-    } else {
-      if (!musicWasPlaying.current) return;
-      musicWasPlaying.current = false;
-      audio.volume = 0;
-      audio.play().catch(() => {});
+      return fadeMusic(0, 450, () => audio.pause());
     }
-    const from = audio.volume;
-    const duration = videoOpen ? 400 : 1200;
-    const start = performance.now();
-    let id;
-    const step = (now) => {
-      const k = Math.min(1, (now - start) / duration);
-      audio.volume = Math.min(1, Math.max(0, from + (target - from) * k));
-      if (k < 1) id = requestAnimationFrame(step);
-      else if (videoOpen) audio.pause();
-    };
-    id = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(id);
+    if (!musicWasPlaying.current) return;
+    musicWasPlaying.current = false;
+    audio.play().catch(() => {});
+    return fadeMusic(1, 1400);
   }, [videoOpen, entered]);
 
   useEffect(() => {
@@ -158,12 +175,26 @@ export default function Home() {
       audio.volume = (content.music_volume ?? 2) / 100;
       audio.loop = true;
       audio.play().catch(() => {});
+      setupMusicGraph();
     }
   };
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex items-start justify-center pt-14 md:pt-20">
-      <audio ref={audioRef} src={content.music_url} loop preload="auto" />
+      <audio
+        key={musicCors ? 'music-cors' : 'music-plain'}
+        ref={audioRef}
+        src={content.music_url}
+        crossOrigin={musicCors ? 'anonymous' : undefined}
+        onError={() => {
+          if (musicCors) {
+            musicGraph.current = null;
+            setMusicCors(false);
+          }
+        }}
+        loop
+        preload="auto"
+      />
 
       <AnimatePresence>
         {!entered && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
