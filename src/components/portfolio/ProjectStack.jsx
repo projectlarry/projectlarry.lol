@@ -71,7 +71,7 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                 animate={{ opacity, scale }}
                 transition={{ duration: 0.4, ease: EASE }}
                 onClick={() => (isActive ? onOpen?.(p) : onSelect(p.id))}
-                className="relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
+                className="group relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
                 style={{ transformOrigin: 'center', filter: `blur(${blur}px)`, willChange: 'transform, opacity' }}
               >
                 {p.image || p.video ? (
@@ -79,6 +79,12 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center">
                     <span className="max-w-xs text-sm font-medium text-white/45">{p.title}</span>
+                  </div>
+                )}
+                {isActive && (p.image || p.video) && (
+                  <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+                    <i className="bi bi-arrows-angle-expand text-[10px]" aria-hidden="true" />
+                    <span>Click to expand</span>
                   </div>
                 )}
                 {p.video && (

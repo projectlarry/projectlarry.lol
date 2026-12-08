@@ -174,6 +174,31 @@ export default function Home() {
     setLightbox({ id: p.id, image: p.image || peekVideoThumb(p.video), title: p.title, origin: null, video: p.video });
   };
 
+  // Preload the images either side of the open one, so flipping through is quick.
+  useEffect(() => {
+    if (!lightbox) return;
+    const list = projects.filter((p) => p.image || p.video);
+    const i = list.findIndex((p) => p.id === lightbox.id);
+    if (i < 0) return;
+    [-1, 1].forEach((dir) => {
+      const src = list[(i + dir + list.length) % list.length].image;
+      if (src) new Image().src = src;
+    });
+  }, [lightbox?.id, projects]);
+
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(null);
+  const copyDiscord = async () => {
+    try {
+      await navigator.clipboard.writeText(content.discord_username);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 1500);
+  };
+
   const handleEnter = () => {
     setEntered(true);
     const audio = audioRef.current;
@@ -328,7 +353,7 @@ export default function Home() {
       </div>
 
       {/* Footer */}
-      <footer className="absolute bottom-4 md:bottom-5 left-1/2 -translate-x-1/2">
+      <footer className="absolute bottom-4 md:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
         <a
           href={content.discord_link}
           target="_blank"
@@ -338,6 +363,14 @@ export default function Home() {
           <span className="text-xs text-[#F5F5F7]/70">{content.discord_username}</span>
           <DiscordStatus discordLink={content.discord_link} />
         </a>
+        <button
+          onClick={copyDiscord}
+          aria-label={copied ? 'Copied' : 'Copy Discord username'}
+          title={copied ? 'Copied' : 'Copy Discord username'}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-[#8E8E93] transition-colors hover:bg-[#1C1C1E] hover:text-[#F5F5F7]"
+        >
+          <i className={`bi ${copied ? 'bi-check2' : 'bi-copy'} text-xs`} aria-hidden="true" />
+        </button>
       </footer>
 
       <AnimatePresence>
