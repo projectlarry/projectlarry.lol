@@ -11,6 +11,9 @@ export default function ProjectList({ projects, featuredId, newTags, activeId, o
           {project.group && project.group !== projects[i - 1]?.group && (
             <p className="px-3 pb-1 pt-3 text-[10px] font-mono uppercase tracking-wider text-[#8E8E93] first:pt-0">{project.group}</p>
           )}
+          {!project.group && i > 0 && projects[i - 1].id === featuredId && (
+            <div role="separator" className="mx-3 my-2 h-px bg-white/10" />
+          )}
           <button
             onMouseEnter={() => onSelect(project.id)}
             onClick={() => { onSelect(project.id); onOpen?.(project); }}

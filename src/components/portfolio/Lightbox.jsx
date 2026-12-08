@@ -186,7 +186,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
         {onPlayingChange && (
           <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>
-            <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} text-lg`} aria-hidden="true" />
+            <i className={`bi ${playing ? 'bi-pause-fill text-lg' : 'bi-collection-play text-base'}`} aria-hidden="true" />
           </button>
         )}
         {onShare && (
