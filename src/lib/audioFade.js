@@ -19,6 +19,14 @@ export function getAudioContext() {
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
+// Animation frames stop in background tabs, so use a timer there.
+const nextStep = (fn) => (document.hidden ? setTimeout(fn, 30) : requestAnimationFrame(fn));
+
+const cancelStep = (id) => {
+  cancelAnimationFrame(id);
+  clearTimeout(id);
+};
+
 export function createFader(el, getBase = () => 1, { requireRunning = false } = {}) {
   let gain = null;
   if (el.crossOrigin) {
@@ -58,7 +66,7 @@ export function createFader(el, getBase = () => 1, { requireRunning = false } = 
     // Returns a function that cancels the pending `done`.
     fade(target, ms, done) {
       clearTimeout(timer);
-      cancelAnimationFrame(raf);
+      cancelStep(raf);
       const start = level();
       from = start;
       to = clamp(target);
@@ -77,12 +85,12 @@ export function createFader(el, getBase = () => 1, { requireRunning = false } = 
 
       const step = () => {
         el.volume = clamp(getBase() * level());
-        if (clock() < t1) raf = requestAnimationFrame(step);
+        if (clock() < t1) raf = nextStep(step);
         else done?.();
       };
-      raf = requestAnimationFrame(step);
+      raf = nextStep(step);
       return () => {
-        cancelAnimationFrame(raf);
+        cancelStep(raf);
         const l = level();
         from = to = l;
         t0 = t1 = clock();

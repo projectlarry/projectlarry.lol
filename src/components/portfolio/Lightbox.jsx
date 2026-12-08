@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, useIsPresent } from 'framer-motion';
+import { motion, AnimatePresence, useIsPresent } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 import ZoomImage from './ZoomImage';
@@ -122,6 +122,50 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
   );
 }
 
+const HINT_KEY = 'key-hint-seen';
+
+// Shows the keyboard shortcuts once per visitor. Skipped on touch screens, and on videos
+// because the arrow keys seek there instead of changing project.
+function KeyHint({ browse }) {
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    try {
+      if (localStorage.getItem(HINT_KEY)) return;
+    } catch {}
+    setShow(true);
+    const timer = setTimeout(() => setShow(false), 4500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!show) return;
+    // Only remember it once it has been on screen for a moment.
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(HINT_KEY, '1');
+      } catch {}
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [show]);
+
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { delay: 0.5, duration: 0.4 } }}
+          exit={{ opacity: 0, transition: { duration: 0.4 } }}
+          className="pointer-events-none absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/60 px-3 py-1.5 text-xs text-white/70 backdrop-blur-md"
+        >
+          {browse ? '← → to browse, Esc to close' : 'Esc to close'}
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+}
+
 const ARROW =
   'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
 
@@ -183,6 +227,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       className="fixed inset-0 z-50 bg-black/90"
     >
       <LightboxMedia key={id} onClose={onClose} {...media} />
+      {!media.video && <KeyHint browse={!!onNext} />}
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
         {onPlayingChange && (
           <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>

@@ -19,6 +19,8 @@ import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import LocalTime from '@/components/portfolio/LocalTime';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { createFader } from '@/lib/audioFade';
+import { preloadImage } from '@/lib/preload';
+import { lastUpdated } from '@/lib/updated';
 
 // On desktop, shrinks the page content so it all fits in the window without scrolling.
 function useFitToHeight() {
@@ -152,13 +154,20 @@ export default function Home() {
     audio.play().catch(() => {});
   }, [musicCors]);
 
-  // Fade the music out while a video is open, and back in when it closes.
-  const videoOpen = !!lightbox?.video;
+  // Fade the music out while a video is open or the tab is in the background, then bring it back.
+  const [tabHidden, setTabHidden] = useState(() => document.hidden);
+  useEffect(() => {
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  const quiet = !!lightbox?.video || tabHidden;
   const musicWasPlaying = useRef(false);
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !entered) return;
-    if (videoOpen) {
+    if (quiet) {
       musicWasPlaying.current = !audio.paused;
       if (audio.paused) return;
       return fadeMusic(0, 450, () => audio.pause());
@@ -167,7 +176,7 @@ export default function Home() {
     musicWasPlaying.current = false;
     audio.play().catch(() => {});
     return fadeMusic(1, 1400);
-  }, [videoOpen, entered]);
+  }, [quiet, entered]);
 
   useEffect(() => {
     if (projects.length && !projects.find((p) => p.id === activeId)) {
@@ -230,6 +239,20 @@ export default function Home() {
   }, [searchOpen, query]);
 
   const activeProject = projects.find((p) => p.id === activeId) || projects[0];
+
+  // Get the selected project's full image ready, so it opens without a loading flash.
+  useEffect(() => preloadImage(activeProject?.image), [activeProject?.image]);
+
+  // Project names fade in one after another, only the first time the page is entered.
+  const [introDone, setIntroDone] = useState(false);
+  useEffect(() => {
+    if (!entered) return;
+    const timer = setTimeout(() => setIntroDone(true), 1800);
+    return () => clearTimeout(timer);
+  }, [entered]);
+  const intro = introDone ? null : entered ? 'play' : 'wait';
+
+  const updated = loading ? null : lastUpdated(projects);
 
   const openProject = (p) => {
     if (!p) return;
@@ -461,12 +484,13 @@ export default function Home() {
                       </button>
                     </div>
                   )}
-                  <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-352px)]' : 'md:max-h-[calc(100dvh-300px)]'}>
+                  <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-376px)]' : 'md:max-h-[calc(100dvh-324px)]'}>
                     {q && shown.length === 0 && (
                       <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
                     )}
-                    <ProjectList projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   </ScrollArea>
+                  {updated && <p className="mt-2 px-3 text-[11px] text-[#636368]">Updated {updated}</p>}
                   {activeProject && shown.length > 0 && (
                     <motion.div
                       key={`m-${activeId}`}
