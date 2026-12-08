@@ -104,6 +104,36 @@ export default function Home() {
   const [profileLoaded, setProfileLoaded] = useState(false);
   const audioRef = useRef(null);
 
+  // Fade the background music out while a video is open, and back in when it closes.
+  const videoOpen = !!lightbox?.video;
+  const musicWasPlaying = useRef(false);
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !entered) return;
+    const target = videoOpen ? 0 : Math.min(1, Math.max(0, (content.music_volume ?? 2) / 100));
+    if (videoOpen) {
+      musicWasPlaying.current = !audio.paused;
+      if (audio.paused) return;
+    } else {
+      if (!musicWasPlaying.current) return;
+      musicWasPlaying.current = false;
+      audio.volume = 0;
+      audio.play().catch(() => {});
+    }
+    const from = audio.volume;
+    const duration = videoOpen ? 400 : 1200;
+    const start = performance.now();
+    let id;
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / duration);
+      audio.volume = Math.min(1, Math.max(0, from + (target - from) * k));
+      if (k < 1) id = requestAnimationFrame(step);
+      else if (videoOpen) audio.pause();
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [videoOpen, entered]);
+
   useEffect(() => {
     if (projects.length && !projects.find((p) => p.id === activeId)) {
       setActiveId(projects[0].id);
