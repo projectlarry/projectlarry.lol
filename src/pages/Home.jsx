@@ -16,6 +16,7 @@ import ProjectThumb from '@/components/portfolio/ProjectThumb';
 import { peekVideoThumb } from '@/lib/videoThumb';
 import IntroOverlay from '@/components/portfolio/IntroOverlay';
 import DiscordStatus from '@/components/portfolio/DiscordStatus';
+import LocalTime from '@/components/portfolio/LocalTime';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { createFader } from '@/lib/audioFade';
 
@@ -86,6 +87,18 @@ export default function Home() {
         const height = image.naturalHeight * scale;
 
         ctx.drawImage(image, (64 - width) / 2, (64 - height) / 2, width, height);
+
+        if (Number(content.slots_total) > 0) {
+          const open = Number(content.slots_open) > 0;
+          ctx.beginPath();
+          ctx.arc(49, 49, 14, 0, Math.PI * 2);
+          ctx.fillStyle = '#0A0A0B';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(49, 49, 10, 0, Math.PI * 2);
+          ctx.fillStyle = open ? '#23A55A' : '#F23F43';
+          ctx.fill();
+        }
         favicon.href = canvas.toDataURL('image/png');
         favicon.type = 'image/png';
       } catch {
@@ -101,7 +114,7 @@ export default function Home() {
       image.onload = null;
       image.onerror = null;
     };
-  }, [content.site_icon, loading]);
+  }, [content.site_icon, content.slots_open, content.slots_total, loading]);
 
   const [tab, setTab] = useState('work');
   const [activeId, setActiveId] = useState(projects[0]?.id);
@@ -534,6 +547,7 @@ export default function Home() {
         >
           <i className={`bi ${copied ? 'bi-check2' : 'bi-copy'} text-xs`} aria-hidden="true" />
         </button>
+        <LocalTime />
       </footer>
 
       <AnimatePresence>
