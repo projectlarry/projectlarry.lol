@@ -191,12 +191,17 @@ export default function Home() {
   // Quick filter: press / or just start typing on the Work tab.
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchActiveIndex, setSearchActiveIndex] = useState(0);
   const searchRef = useRef(null);
+  const pageRef = useRef(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const q = query.trim().toLowerCase();
   const shown = useMemo(
     () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
     [projects, q]
   );
+  const suggestions = q ? shown.slice(0, 5) : [];
+  useEffect(() => setSearchActiveIndex(0), [query]);
   const closeSearch = () => {
     setSearchOpen(false);
     setQuery('');
@@ -229,6 +234,29 @@ export default function Home() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [tab, lightbox, entered, searchOpen]);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+    const update = () => setShowBackToTop(page.scrollTop > 180);
+    update();
+    page.addEventListener('scroll', update, { passive: true });
+    return () => page.removeEventListener('scroll', update);
+  }, []);
+
+  useEffect(() => {
+    const onHomeShortcut = (e) => {
+      if (e.key !== 'Home' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target;
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (lightbox || !entered) return;
+      e.preventDefault();
+      pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('keydown', onHomeShortcut);
+    return () => window.removeEventListener('keydown', onHomeShortcut);
+  }, [lightbox, entered]);
 
   useEffect(() => {
     const el = searchRef.current;
@@ -355,7 +383,7 @@ export default function Home() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] md:h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex flex-col pt-14 md:pt-10 md:pb-14">
+    <div ref={pageRef} className="relative min-h-[100dvh] md:h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex flex-col pt-14 md:pt-10 md:pb-14">
       <audio
         key={musicCors ? 'music-cors' : 'music-plain'}
         ref={audioRef}
@@ -462,7 +490,8 @@ export default function Home() {
               {tab === 'work' && (
                 <div>
                   {searchOpen && (
-                    <div className="mb-3 flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
+                    <div className="relative mb-3">
+                    <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
                       <i className="bi bi-search text-[11px] text-[#636368]" aria-hidden="true" />
                       <input
                         ref={searchRef}
@@ -470,8 +499,16 @@ export default function Home() {
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') closeSearch();
-                          else if (e.key === 'Enter' && shown[0]) {
-                            setActiveId(shown[0].id);
+                          else if (e.key === 'ArrowDown' && suggestions.length) {
+                            e.preventDefault();
+                            setSearchActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
+                          } else if (e.key === 'ArrowUp' && suggestions.length) {
+                            e.preventDefault();
+                            setSearchActiveIndex((i) => Math.max(i - 1, 0));
+                          } else if (e.key === 'Enter' && suggestions[searchActiveIndex]) {
+                            e.preventDefault();
+                            setActiveId(suggestions[searchActiveIndex].id);
+                            closeSearch();
                             e.currentTarget.blur();
                           }
                         }}
@@ -483,6 +520,44 @@ export default function Home() {
                       <button onClick={closeSearch} aria-label="Close search" className="text-[#636368] transition-colors hover:text-white/80">
                         <i className="bi bi-x-lg text-[10px]" aria-hidden="true" />
                       </button>
+                    </div>
+                    {suggestions.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-white/[0.07] bg-[#141416] p-1.5 shadow-2xl shadow-black/40">
+                        <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-medium uppercase tracking-wider text-[#636368]">
+                          {shown.length} matching {shown.length === 1 ? 'project' : 'projects'}
+                        </div>
+                        {suggestions.map((project, index) => (
+                          <button
+                            key={project.id}
+                            onMouseEnter={() => setSearchActiveIndex(index)}
+                            onClick={() => {
+                              setActiveId(project.id);
+                              closeSearch();
+                            }}
+                            className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors ${
+                              searchActiveIndex === index ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            <div className="h-9 w-12 shrink-0 overflow-hidden rounded-md bg-[#242428]">
+                              {project.image || project.video ? (
+                                <ProjectThumb image={project.image} video={project.video} title={project.title} />
+                              ) : (
+                                <div className="flex h-full items-center justify-center">
+                                  <i className="bi bi-image text-xs text-white/20" aria-hidden="true" />
+                                </div>
+                              )}
+                            </div>
+                            <span className="min-w-0 flex-1 truncate text-xs text-[#F5F5F7]/85">{project.title}</span>
+                            <span className="shrink-0 text-[10px] text-[#636368]">{project.year}</span>
+                          </button>
+                        ))}
+                        {shown.length > 5 && (
+                          <p className="px-2.5 pb-1 pt-2 text-[10px] text-[#636368]">
+                            +{shown.length - 5} more. Keep typing to narrow results.
+                          </p>
+                        )}
+                      </div>
+                    )}
                     </div>
                   )}
                   <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-352px)]' : 'md:max-h-[calc(100dvh-300px)]'}>
@@ -556,6 +631,24 @@ export default function Home() {
       {tab === 'work' && updated && (
         <p className="absolute bottom-6 left-6 hidden text-[11px] text-[#636368] md:block">Updated {updated}</p>
       )}
+
+      <AnimatePresence>
+        {showBackToTop && entered && !lightbox && (
+          <motion.button
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => pageRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Back to top"
+            data-tip="Back to top"
+            data-tip-text="Or press the Home key."
+            className="fixed bottom-6 right-6 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-[#1C1C1E]/90 text-white/75 shadow-lg shadow-black/20 backdrop-blur-md transition-colors hover:bg-[#2C2C2E] hover:text-white"
+          >
+            <i className="bi bi-arrow-up text-sm" aria-hidden="true" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* Footer */}
       <footer className="absolute bottom-4 md:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 whitespace-nowrap">
