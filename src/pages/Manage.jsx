@@ -171,12 +171,20 @@ export default function Manage() {
 
     const form = new FormData(e.currentTarget);
 
+    try {
+      const audioFile = form.get('musicFile');
+      let musicUrl = form.get('music_url') || '';
+
+      if (audioFile?.size) {
+        musicUrl = await uploadFile(audioFile, 'site-content', 'background-music');
+      }
+
     const updated = {
       ...content,
       about: form.get('about'),
       discord_username: form.get('discord_username'),
       discord_link: form.get('discord_link'),
-      music_url: form.get('music_url'),
+      music_url: musicUrl,
       music_volume: Number(form.get('music_volume')),
       pricing_custom_min: Number(form.get('pricing_custom_min')),
       pricing_custom_max: Number(form.get('pricing_custom_max')),
@@ -192,6 +200,9 @@ export default function Manage() {
     else {
       setContent(updated);
       setMessage('Website settings saved.');
+    }
+    } catch (error) {
+      setMessage(error.message || 'Audio upload failed.');
     }
 
     setSaving(false);
@@ -415,7 +426,12 @@ export default function Manage() {
               <div className="space-y-4">
                 <div>
                   <label className={labelClass}>Music URL</label>
-                  <input name="music_url" className={inputClass} defaultValue={content.music_url} />
+                  <input name="music_url" className={inputClass} defaultValue={content.music_url} placeholder="Audio URL or upload a file below" />
+                  <label className="mt-3 block cursor-pointer rounded-xl border border-dashed border-white/15 bg-white/[0.025] p-4 text-center transition hover:bg-white/[0.06]">
+                    <span className="text-sm text-[#F5F5F7]">Choose background music</span>
+                    <span className="mt-1 block text-xs text-[#8E8E93]">MP3, WAV, OGG, M4A</span>
+                    <input name="musicFile" type="file" accept="audio/*" className="mt-3 block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white" />
+                  </label>
                 </div>
                 <div>
                   <label className={labelClass}>Music volume (0–100)</label>
