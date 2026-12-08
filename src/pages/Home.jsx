@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play } from 'lucide-react';
+
 import ProjectList from '@/components/portfolio/ProjectList';
 import ProjectStack from '@/components/portfolio/ProjectStack';
 import AboutPanel from '@/components/portfolio/AboutPanel';
@@ -187,7 +187,7 @@ export default function Home() {
                       )}
                       {activeProject.video && (
                         <div className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                          <Play className="ml-0.5 h-4 w-4 fill-white text-white" />
+                          <i className="bi bi-play-fill text-base text-white" aria-hidden="true" />
                         </div>
                       )}
                     </motion.div>

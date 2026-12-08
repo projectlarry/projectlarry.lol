@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react';
+
 
 const fmt = (s) => {
   if (!isFinite(s) || isNaN(s)) return '0:00';
@@ -13,7 +13,7 @@ export default function VideoPlayer({ src, poster, title }) {
   const wrapRef = useRef(null);
   const hideTimer = useRef(null);
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [t, setT] = useState(0);
   const [dur, setDur] = useState(0);
   const [show, setShow] = useState(true);
@@ -21,7 +21,6 @@ export default function VideoPlayer({ src, poster, title }) {
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    v.muted = true;
     v.play().catch(() => {});
   }, []);
 
@@ -89,7 +88,7 @@ export default function VideoPlayer({ src, poster, title }) {
       {!playing && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm">
-            <Play className="ml-1 h-7 w-7 fill-white text-white" />
+            <i className="bi bi-play-fill ml-1 text-3xl text-white" aria-hidden="true" />
           </div>
         </div>
       )}
@@ -103,15 +102,15 @@ export default function VideoPlayer({ src, poster, title }) {
         </div>
         <div className="flex items-center gap-3 text-white">
           <button onClick={toggle} className="hover:opacity-80">
-            {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+            {playing ? <i className="bi bi-pause-fill text-xl" aria-hidden="true" /> : <i className="bi bi-play-fill text-xl" aria-hidden="true" />}
           </button>
           <button onClick={toggleMute} className="hover:opacity-80">
-            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+            {muted ? <i className="bi bi-volume-mute-fill text-xl" aria-hidden="true" /> : <i className="bi bi-volume-up-fill text-xl" aria-hidden="true" />}
           </button>
           <span className="text-xs tabular-nums">{fmt(t)} / {fmt(dur)}</span>
           <div className="flex-1" />
           <button onClick={fullscreen} className="hover:opacity-80">
-            <Maximize className="h-5 w-5" />
+            <i className="bi bi-fullscreen text-lg" aria-hidden="true" />
           </button>
         </div>
       </div>

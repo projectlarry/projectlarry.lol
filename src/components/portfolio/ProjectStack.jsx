@@ -1,6 +1,6 @@
 import { useRef, useState, useLayoutEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Play } from 'lucide-react';
+
 
 export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
   const containerRef = useRef(null);
@@ -68,7 +68,7 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
               )}
               {p.video && (
                 <div className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                  <Play className="ml-0.5 h-3.5 w-3.5 fill-white text-white" />
+                  <i className="bi bi-play-fill text-sm text-white" aria-hidden="true" />
                 </div>
               )}
             </motion.div>
