@@ -192,6 +192,7 @@ export default function VideoPlayer({ src, poster, title, autoPlay = true, onRea
     <div className="flex h-full w-full items-center justify-center" style={{ containerType: 'size' }}>
       <div
         ref={boxRef}
+        data-video-player
         tabIndex={0}
         aria-label={title ? `${title} video` : 'Video player'}
         onClick={(e) => {

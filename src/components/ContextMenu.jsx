@@ -19,6 +19,11 @@ const saveImage = async (src) => {
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+const saveVideo = (video) => {
+  const src = video.currentSrc || video.src;
+  const name = new URL(src, location.href).pathname.split('/').pop() || 'video';
+  Object.assign(document.createElement('a'), { href: src, download: name }).click();
+};
 
 // Returns groups of [icon, label, action, key]
 const itemsFor = (e) => {
@@ -29,8 +34,17 @@ const itemsFor = (e) => {
     ? zoom?.contains(e.target) && zoom.querySelector('img')
     : document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.tagName === 'IMG' && hit.contains(el));
   const link = e.target.closest('a[href]');
+  const video = e.target.closest('[data-video-player]')?.querySelector('video');
   const text = window.getSelection().toString();
   return [
+    video && [
+      [video.paused ? 'bi-play-fill' : 'bi-pause-fill', video.paused ? 'Play' : 'Pause', () => video.paused ? video.play() : video.pause()],
+      [video.muted ? 'bi-volume-up-fill' : 'bi-volume-mute-fill', video.muted ? 'Unmute' : 'Mute', () => { video.muted = !video.muted; }],
+      [video.loop ? 'bi-repeat' : 'bi-repeat', video.loop ? 'Disable loop' : 'Enable loop', () => { video.loop = !video.loop; }],
+      ['bi-box-arrow-up-right', 'Open video in new tab', () => window.open(video.currentSrc || video.src, '_blank', 'noopener')],
+      ['bi-download', 'Save video as', () => saveVideo(video)],
+      ['bi-link-45deg', 'Copy video address', () => copy(video.currentSrc || video.src)],
+    ],
     text && [['bi-clipboard', 'Copy', () => copy(text)]],
     img && [
       ['bi-image', 'Copy image', () => copyImage(img.src)],
@@ -57,7 +71,7 @@ export default function ContextMenu() {
 
   useEffect(() => {
     const open = (e) => {
-      const skip = e.shiftKey || e.target.closest('input, textarea, video, .manage-page');
+      const skip = e.shiftKey || e.target.closest('input, textarea, .manage-page');
       if (skip || !window.matchMedia('(pointer: fine)').matches) return setMenu(null);
       e.preventDefault();
       if (card.current?.parentElement.contains(e.target)) return setMenu(null);
