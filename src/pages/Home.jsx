@@ -16,11 +16,11 @@ export default function Home() {
   const { projects, content, loading } = usePortfolioData();
 
   useEffect(() => {
-    document.title = content.site_title || 'project larry.';
-  }, [content.site_title]);
+    if (!loading) document.title = content.site_title || '';
+  }, [content.site_title, loading]);
 
   useEffect(() => {
-    if (!content.site_icon) return;
+    if (loading || !content.site_icon) return;
 
     let favicon = document.querySelector('link[rel~="icon"]');
     if (!favicon) {
@@ -30,7 +30,36 @@ export default function Home() {
     }
 
     favicon.href = content.site_icon;
-  }, [content.site_icon]);
+
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        const scale = Math.min(64 / image.naturalWidth, 64 / image.naturalHeight);
+        const width = image.naturalWidth * scale;
+        const height = image.naturalHeight * scale;
+
+        ctx.drawImage(image, (64 - width) / 2, (64 - height) / 2, width, height);
+        favicon.href = canvas.toDataURL('image/png');
+        favicon.type = 'image/png';
+      } catch {
+        favicon.href = content.site_icon;
+      }
+    };
+    image.onerror = () => {
+      favicon.href = content.site_icon;
+    };
+    image.src = content.site_icon;
+
+    return () => {
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [content.site_icon, loading]);
 
   const [tab, setTab] = useState('work');
   const [activeId, setActiveId] = useState(projects[0]?.id);
@@ -71,7 +100,7 @@ export default function Home() {
       <audio ref={audioRef} src={content.music_url} loop preload="auto" />
 
       <AnimatePresence>
-        {!entered && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
+        {!entered && !loading && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
       </AnimatePresence>
 
       <div className="flex w-full max-w-4xl flex-col md:flex-row items-start gap-8 md:px-8 px-6 my-16">
@@ -96,68 +125,97 @@ export default function Home() {
           </div>
 
           {/* Navigation */}
-          <nav className="mt-8 flex gap-5 text-xs">
-            <button onClick={() => setTab('work')} className={`relative ${tab === 'work' ? 'text-[#F5F5F7] font-medium' : 'text-[#8E8E93]'}`}>
-              Work
-              {tab === 'work' && <span className="absolute -bottom-1 left-0 right-0 h-px bg-white/30" />}
-            </button>
-            <button onClick={() => setTab('about')} className={`relative ${tab === 'about' ? 'text-[#F5F5F7] font-medium' : 'text-[#8E8E93]'}`}>
-              About
-              {tab === 'about' && <span className="absolute -bottom-1 left-0 right-0 h-px bg-white/30" />}
-            </button>
-            <button onClick={() => setTab('pricing')} className={`relative ${tab === 'pricing' ? 'text-[#F5F5F7] font-medium' : 'text-[#8E8E93]'}`}>
-              Pricing
-              {tab === 'pricing' && <span className="absolute -bottom-1 left-0 right-0 h-px bg-white/30" />}
-            </button>
-            <button onClick={() => setTab('tos')} className={`relative ${tab === 'tos' ? 'text-[#F5F5F7] font-medium' : 'text-[#8E8E93]'}`}>
-              Terms
-              {tab === 'tos' && <span className="absolute -bottom-1 left-0 right-0 h-px bg-white/30" />}
-            </button>
+          <nav className="mt-8 flex gap-5 text-xs" aria-label="Portfolio sections">
+            {[
+              ['work', 'Work'],
+              ['about', 'About'],
+              ['pricing', 'Pricing'],
+              ['tos', 'Terms'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                onClick={() => setTab(value)}
+                className={`relative py-1 transition-colors duration-200 ${
+                  tab === value ? 'text-[#F5F5F7] font-medium' : 'text-[#8E8E93] hover:text-white/80'
+                }`}
+              >
+                {label}
+                {tab === value && (
+                  <motion.span
+                    layoutId="active-tab-indicator"
+                    className="absolute -bottom-0.5 left-0 right-0 h-px bg-white/50"
+                    transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                  />
+                )}
+              </button>
+            ))}
           </nav>
 
           {/* Content */}
-          {tab === 'work' && (
-            <div className="mt-5 md:max-h-[55vh] md:overflow-y-auto md:pr-1 scrollbar-hide">
-              <ProjectList projects={projects} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
-              {activeProject && (
-                <motion.div
-                  key={`m-${activeId}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, ease: 'easeOut' }}
-                  onClick={() => openProject(activeProject)}
-                  className="md:hidden mt-4 relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
-                >
-                  {activeProject.image ? (
-                    <img src={activeProject.image} alt={activeProject.title} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center text-sm text-white/45">{activeProject.title}</div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={tab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              style={{ willChange: 'transform, opacity' }}
+              className="mt-5"
+            >
+              {tab === 'work' && (
+                <div className="md:max-h-[55vh] md:overflow-y-auto md:pr-1 scrollbar-hide">
+                  <ProjectList projects={projects} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                  {activeProject && (
+                    <motion.div
+                      key={`m-${activeId}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                      onClick={() => openProject(activeProject)}
+                      className="md:hidden mt-4 relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
+                    >
+                      {activeProject.image ? (
+                        <img src={activeProject.image} alt={activeProject.title} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center text-sm text-white/45">{activeProject.title}</div>
+                      )}
+                      {activeProject.video && (
+                        <div className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
+                          <Play className="ml-0.5 h-4 w-4 fill-white text-white" />
+                        </div>
+                      )}
+                    </motion.div>
                   )}
-                {activeProject.video && (
-                  <div className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <Play className="ml-0.5 h-4 w-4 fill-white text-white" />
-                  </div>
-                )}
-                </motion.div>
+                </div>
               )}
-            </div>
-          )}
-          {tab === 'about' && <AboutPanel content={content} />}
-          {tab === 'pricing' && <PricingPanel content={content} />}
-          {tab === 'tos' && <TOSPanel content={content} />}
+              {tab === 'about' && <AboutPanel content={content} />}
+              {tab === 'pricing' && <PricingPanel content={content} />}
+              {tab === 'tos' && <TOSPanel content={content} />}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Right Column — Stacked Preview (work tab only) */}
-        {tab === 'work' && projects.length > 0 && (
-          <div className="hidden md:flex flex-1 items-start mt-10">
-            <ProjectStack
-              projects={projects}
-              activeId={activeId}
-              onSelect={setActiveId}
-              onOpen={openProject}
-            />
-          </div>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {tab === 'work' && projects.length > 0 && (
+            <motion.div
+              key="work-preview"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              style={{ willChange: 'transform, opacity' }}
+              className="hidden md:flex flex-1 items-start mt-10"
+            >
+              <ProjectStack
+                projects={projects}
+                activeId={activeId}
+                onSelect={setActiveId}
+                onOpen={openProject}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Footer */}
