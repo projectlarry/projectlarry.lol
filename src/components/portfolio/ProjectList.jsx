@@ -12,11 +12,15 @@ export default function ProjectList({ projects, activeId, onSelect, onOpen }) {
               isActive ? 'bg-[#1C1C1E]' : 'hover:bg-[#2C2C2E]/70'
             }`}
           >
-            <span className={`flex min-w-0 items-center gap-2 text-sm transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
-              {project.video && (
-                <i className="bi bi-camera-video-fill shrink-0 text-[13px] leading-none" title="Has video" aria-label="Has video" />
-              )}
+            <span className={`flex min-w-0 items-center gap-2 text-sm leading-5 transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
               <span className="truncate">{project.title}</span>
+              {project.video && (
+                <i
+                  className={`bi ${isActive ? 'bi-file-earmark-play-fill' : 'bi-file-earmark-play'} flex shrink-0 items-center text-[14px] leading-none [&::before]:!align-top`}
+                  title="Has video"
+                  aria-label="Has video"
+                />
+              )}
             </span>
             <span className="shrink-0 text-xs text-[#8E8E93]">{project.year}</span>
           </button>
