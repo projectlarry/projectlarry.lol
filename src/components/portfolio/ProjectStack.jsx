@@ -115,9 +115,7 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                 style={{ transformOrigin: 'center', filter: `blur(${blur}px)`, willChange: 'transform, opacity' }}
               >
                 {p.image || p.video ? (
-                  <div className={`h-full w-full transition-[filter,transform] duration-500 ${p.video && !p.image ? `scale-110 blur-[10px] brightness-50 ${isActive ? 'group-hover:scale-100 group-hover:blur-0 group-hover:brightness-100' : ''}` : ''}`}>
-                    <ProjectThumb image={p.image} video={p.video} title={p.title} />
-                  </div>
+                  <ProjectThumb image={p.image} video={p.video} title={p.title} />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center">
                     <span className="max-w-xs text-sm font-medium text-white/45">{p.title}</span>
@@ -131,8 +129,9 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                 )}
                 {p.video && isActive && <HoverVideo src={p.video} play={hoverId === p.id} />}
                 {p.video && (
-                  <div className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${isActive ? 'group-hover:opacity-0' : ''}`}>
-                    <i className="bi bi-play-fill ml-2 text-7xl text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]" aria-hidden="true" />
+                  <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${isActive ? 'group-hover:opacity-0' : ''}`}>
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_0%_100%,rgba(0,0,0,0.65),transparent_40%)]" />
+                    <i className="bi bi-play-fill absolute bottom-3 left-3.5 text-3xl text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]" aria-hidden="true" />
                   </div>
                 )}
               </motion.div>
