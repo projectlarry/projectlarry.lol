@@ -78,7 +78,7 @@ export default function Home() {
 
   const openProject = (p) => {
     if (!p) return;
-    if (!p.image) return;
+    if (!p.image && !p.video) return;
     const el = document.querySelector(`[data-stack-card="${p.id}"]`);
     const r = el?.getBoundingClientRect();
     const origin = r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null;
