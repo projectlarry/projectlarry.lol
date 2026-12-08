@@ -7,6 +7,8 @@ const DISCORD_URL = 'https://media.db.com/images/public/user_6a5492104b5c03d6709
 
 export default function IntroOverlay({ content, loading, onEnter }) {
   const checkmark = content?.checkmark_image || CHECKMARK_URL;
+  const discordIcon = content?.discord_icon || DISCORD_URL;
+  const siteName = content?.site_name || 'project larry.';
   const discordUsername = content?.discord_username || 'asteriskui.';
   const [loaded, setLoaded] = useState(false);
 
@@ -25,7 +27,7 @@ export default function IntroOverlay({ content, loading, onEnter }) {
         transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
         className="flex items-center gap-1.5"
       >
-        <span className="text-lg font-semibold tracking-[0.05em] text-[#F5F5F7]">project larry.</span>
+        <span className="text-lg font-semibold tracking-[0.05em] text-[#F5F5F7]">{siteName}</span>
         <img
           src={checkmark}
           alt="Verified"
@@ -46,7 +48,7 @@ export default function IntroOverlay({ content, loading, onEnter }) {
 
       {/* Footer */}
       <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
-        <img src={DISCORD_URL} alt="Discord" className="h-3.5 w-3.5 object-contain" />
+        <img src={discordIcon} alt="Discord" className="h-3.5 w-3.5 object-contain" />
         <span className="text-xs text-[#F5F5F7]/70">{discordUsername}</span>
       </div>
     </motion.div>
