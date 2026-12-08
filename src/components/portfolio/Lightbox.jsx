@@ -108,6 +108,7 @@ function LightboxMedia({ image, title, video, origin, onClose }) {
       <motion.button
         onClick={onClose}
         aria-label="Close"
+        data-tip="Close" data-tip-text="Or press Esc."
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, transition: { duration: 0.1 } }}
@@ -184,23 +185,23 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       <LightboxMedia key={id} onClose={onClose} {...media} />
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
         {onPlayingChange && (
-          <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} title={playing ? 'Pause slideshow' : 'Play slideshow'}>
+          <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>
             <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-play-fill'} text-lg`} aria-hidden="true" />
           </button>
         )}
         {onShare && (
-          <button onClick={onShare} className={tool} aria-label={shared ? 'Link copied' : 'Copy link to this project'} title={shared ? 'Link copied' : 'Copy link to this project'}>
+          <button onClick={onShare} className={tool} aria-label={shared ? 'Link copied' : 'Copy link to this project'} data-tip={shared ? 'Link copied' : 'Share'} data-tip-text="Copies a link that opens this project.">
             <i className={`bi ${shared ? 'bi-check2' : 'bi-share'} text-sm`} aria-hidden="true" />
           </button>
         )}
       </div>
       {onPrev && (
-        <button onClick={arrow(onPrev)} aria-label="Previous project" className={`${ARROW} left-3`}>
+        <button onClick={arrow(onPrev)} aria-label="Previous project" data-tip="Previous" data-tip-text="Or press the left arrow key." className={`${ARROW} left-3`}>
           <ChevronLeft className="h-5 w-5" />
         </button>
       )}
       {onNext && (
-        <button onClick={arrow(onNext)} aria-label="Next project" className={`${ARROW} right-3`}>
+        <button onClick={arrow(onNext)} aria-label="Next project" data-tip="Next" data-tip-text="Or press the right arrow key." className={`${ARROW} right-3`}>
           <ChevronRight className="h-5 w-5" />
         </button>
       )}

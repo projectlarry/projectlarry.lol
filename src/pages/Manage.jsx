@@ -33,7 +33,7 @@ function ShowcaseRow({ project, onDrop, children }) {
         onPointerDown={e => { e.preventDefault(); controls.start(e); }}
         className="cursor-grab touch-none px-1 py-3 text-[#626269] hover:text-white active:cursor-grabbing"
         aria-label={`Drag to reorder ${project.title}`}
-        title="Drag to reorder"
+        data-tip="Drag to reorder" data-tip-text="Sets the order on your portfolio."
       >
         <i className="bi bi-grip-vertical" aria-hidden="true" />
       </button>
@@ -218,6 +218,17 @@ export default function Manage() {
       else tags[id] = new Date().toISOString();
       return { new_tags: tags };
     }, removing ? '"New" tag removed.' : 'Tagged as "New" for 3 days.');
+  }
+
+  function setCategory(id, name) {
+    const value = name.trim();
+    if (value === (content.categories?.[id] || '')) return;
+    updateContent(data => {
+      const categories = { ...data.categories };
+      if (value) categories[id] = value;
+      else delete categories[id];
+      return { categories };
+    }, value ? `Moved to "${value}".` : 'Category removed.');
   }
 
   function toggleFeatured(id) {
@@ -499,6 +510,10 @@ export default function Manage() {
               <p className="mb-3 text-xs text-[#8E8E93]">View counts need the new SQL from supabase/setup.sql.</p>
             )}
 
+            <datalist id="categories">
+              {[...new Set(Object.values(content.categories || {}))].map(name => <option key={name} value={name} />)}
+            </datalist>
+
             <Reorder.Group as="div" axis="y" values={projects} onReorder={setProjects} className="space-y-2">
               {loading ? (
                 <p className="py-10 text-center text-sm text-[#8E8E93]">Loading showcases...</p>
@@ -520,9 +535,22 @@ export default function Manage() {
                     <p className="mt-1 text-xs text-[#8E8E93]">{project.year}{project.video ? ' · Video attached' : ''}{viewsReady ? ` · ${views[project.id] || 0} views` : ''}{content.hidden?.includes(project.id) ? ' · Hidden' : ''}</p>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <input
+                      key={content.categories?.[project.id] || ''}
+                      list="categories"
+                      defaultValue={content.categories?.[project.id] || ''}
+                      placeholder="Category"
+                      aria-label={`Category for ${project.title}`}
+                      data-tip="Category"
+                      data-tip-text="Type a name and press Enter. Projects with the same name are grouped."
+                      onBlur={e => setCategory(project.id, e.target.value)}
+                      onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+                      className="w-28 rounded-lg bg-white/[0.05] px-3 py-2 text-xs text-[#F5F5F7] outline-none placeholder:text-[#626269] focus:bg-white/[0.1]"
+                    />
                     <button
-                      title={newTimeLeft(content.new_tags?.[project.id]) ? 'Remove the New tag' : 'Show a New tag for 3 days'}
+                      data-tip={newTimeLeft(content.new_tags?.[project.id]) ? 'Remove New tag' : 'Mark new'}
+                      data-tip-text="The New tag lasts 3 days."
                       className={`rounded-lg px-3 py-2 text-xs ${newTimeLeft(content.new_tags?.[project.id]) ? 'bg-[#F5F5F7] font-medium text-[#0A0A0B]' : 'text-[#C7C7CC] hover:bg-white/[0.07]'}`}
                       onClick={() => toggleNew(project.id)}
                     >
@@ -530,14 +558,14 @@ export default function Manage() {
                         ? `New · ${Math.ceil(newTimeLeft(content.new_tags[project.id]) / 3600000)}h left`
                         : 'Mark new'}
                     </button>
-                    <button className={`rounded-lg px-3 py-2 text-xs ${content.featured === project.id ? 'bg-[#F5F5F7] font-medium text-[#0A0A0B]' : 'text-[#C7C7CC] hover:bg-white/[0.07]'}`} onClick={() => toggleFeatured(project.id)}>
+                    <button className={`rounded-lg px-3 py-2 text-xs ${content.featured === project.id ? 'bg-[#F5F5F7] font-medium text-[#0A0A0B]' : 'text-[#C7C7CC] hover:bg-white/[0.07]'}`} onClick={() => toggleFeatured(project.id)} data-tip={content.featured === project.id ? 'Unpin' : 'Pin'} data-tip-text="The pinned project sits at the top.">
                       {content.featured === project.id ? 'Pinned' : 'Pin'}
                     </button>
-                    <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => toggleHidden(project.id)}>
+                    <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => toggleHidden(project.id)} data-tip={content.hidden?.includes(project.id) ? 'Unhide' : 'Hide'} data-tip-text="Controls whether visitors see it.">
                       {content.hidden?.includes(project.id) ? 'Unhide' : 'Hide'}
                     </button>
-                    <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => setEditing(project)}>Edit</button>
-                    <button className="rounded-lg px-3 py-2 text-xs text-red-400 hover:bg-red-400/10" onClick={() => deleteProject(project.id)}>Delete</button>
+                    <button className="rounded-lg px-3 py-2 text-xs text-[#C7C7CC] hover:bg-white/[0.07]" onClick={() => setEditing(project)} data-tip="Edit" data-tip-text="Change the title, year, image or video.">Edit</button>
+                    <button className="rounded-lg px-3 py-2 text-xs text-red-400 hover:bg-red-400/10" onClick={() => deleteProject(project.id)} data-tip="Delete" data-tip-text="Removes it for good.">Delete</button>
                   </div>
                 </ShowcaseRow>
               ))}

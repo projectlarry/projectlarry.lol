@@ -107,13 +107,13 @@ export default function ZoomImage({ src, alt, closing }) {
         />
       </div>
       <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/60 p-1 backdrop-blur-md">
-        <button onClick={() => zoom(1 / 1.5)} disabled={!zoomed} className={btn} aria-label="Zoom out">
+        <button onClick={() => zoom(1 / 1.5)} disabled={!zoomed} className={btn} aria-label="Zoom out" data-tip="Zoom out" data-tip-text="Or press the - key.">
           <i className="bi bi-dash-lg text-sm" aria-hidden="true" />
         </button>
-        <button onClick={() => setView(START)} className={`${btn} w-14 text-xs tabular-nums`} aria-label="Reset zoom" title="Reset zoom">
+        <button onClick={() => setView(START)} className={`${btn} w-14 text-xs tabular-nums`} aria-label="Reset zoom" data-tip="Reset zoom" data-tip-text="Back to 100%. Or press 0.">
           {Math.round(view.s * 100)}%
         </button>
-        <button onClick={() => zoom(1.5)} disabled={view.s >= MAX} className={btn} aria-label="Zoom in">
+        <button onClick={() => zoom(1.5)} disabled={view.s >= MAX} className={btn} aria-label="Zoom in" data-tip="Zoom in" data-tip-text="Or scroll, pinch or double-click.">
           <i className="bi bi-plus-lg text-sm" aria-hidden="true" />
         </button>
       </div>

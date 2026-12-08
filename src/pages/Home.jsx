@@ -9,6 +9,7 @@ import PricingPanel from '@/components/portfolio/PricingPanel';
 import TOSPanel from '@/components/portfolio/TOSPanel';
 import FAQPanel from '@/components/portfolio/FAQPanel';
 import { countView } from '@/lib/views';
+import { groupProjects } from '@/lib/categories';
 import Lightbox from '@/components/portfolio/Lightbox';
 import ProjectThumb from '@/components/portfolio/ProjectThumb';
 import { peekVideoThumb } from '@/lib/videoThumb';
@@ -51,8 +52,8 @@ export default function Home() {
   // Hidden projects are left out, and the featured one goes first.
   const projects = useMemo(() => {
     const visible = allProjects.filter((p) => !content.hidden?.includes(p.id));
-    return visible.sort((a, b) => (b.id === content.featured) - (a.id === content.featured));
-  }, [allProjects, content.hidden, content.featured]);
+    return groupProjects(visible, content.categories, content.featured);
+  }, [allProjects, content.hidden, content.featured, content.categories]);
   const [fitBoxRef, fitContentRef, fitScale] = useFitToHeight();
 
   useEffect(() => {
@@ -433,7 +434,8 @@ export default function Home() {
         <button
           onClick={copyDiscord}
           aria-label={copied ? 'Copied' : 'Copy Discord username'}
-          title={copied ? 'Copied' : 'Copy Discord username'}
+          data-tip={copied ? 'Copied' : 'Copy username'}
+          data-tip-text="Add me from your Discord app."
           className="flex h-6 w-6 items-center justify-center rounded-md text-[#8E8E93] transition-colors hover:bg-[#1C1C1E] hover:text-[#F5F5F7]"
         >
           <i className={`bi ${copied ? 'bi-check2' : 'bi-copy'} text-xs`} aria-hidden="true" />

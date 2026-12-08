@@ -1,13 +1,17 @@
+import { Fragment } from 'react';
 import { newTimeLeft } from '@/lib/newTag';
 
 export default function ProjectList({ projects, featuredId, newTags, activeId, onSelect, onOpen }) {
   return (
     <div className="flex flex-col gap-0.5">
-      {projects.map((project) => {
+      {projects.map((project, i) => {
         const isActive = activeId === project.id;
         return (
+          <Fragment key={project.id}>
+          {project.group && project.group !== projects[i - 1]?.group && (
+            <p className="px-3 pb-1 pt-3 text-[10px] font-mono uppercase tracking-wider text-[#8E8E93] first:pt-0">{project.group}</p>
+          )}
           <button
-            key={project.id}
             onMouseEnter={() => onSelect(project.id)}
             onClick={() => { onSelect(project.id); onOpen?.(project); }}
             className={`flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-150 ${
@@ -16,7 +20,7 @@ export default function ProjectList({ projects, featuredId, newTags, activeId, o
           >
             <span className={`flex min-w-0 items-center gap-2 text-sm leading-5 transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
               {project.id === featuredId && (
-                <i className="bi bi-pin-angle-fill shrink-0 text-xs" title="Featured" aria-label="Featured" />
+                <i className="bi bi-pin-angle-fill shrink-0 text-xs" data-tip="Featured" data-tip-text="Pinned to the top." aria-label="Featured" />
               )}
               <span className="truncate">{project.title}</span>
               {newTimeLeft(newTags?.[project.id]) > 0 && (
@@ -25,13 +29,14 @@ export default function ProjectList({ projects, featuredId, newTags, activeId, o
               {project.video && (
                 <i
                   className={`bi ${isActive ? 'bi-file-earmark-play-fill' : 'bi-file-earmark-play'} flex shrink-0 items-center text-[14px] leading-none [&::before]:!align-top`}
-                  title="Has video"
+                  data-tip="Has video" data-tip-text="Open it to watch the UI in action."
                   aria-label="Has video"
                 />
               )}
             </span>
             <span className="shrink-0 text-xs text-[#8E8E93]">{project.year}</span>
           </button>
+          </Fragment>
         );
       })}
     </div>
