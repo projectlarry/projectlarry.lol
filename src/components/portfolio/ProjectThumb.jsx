@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useVideoThumb } from '@/lib/videoThumb';
 
+// Starts soft and slightly zoomed, then sharpens into place once it has loaded.
+const FADE = 'transition-[opacity,filter,transform] duration-500 ease-out';
+const IN = 'opacity-100 blur-0 scale-100';
+const OUT = 'opacity-0 blur-lg scale-105';
+
 // Shows the project's image, or the middle frame of its video when there's no image.
 export default function ProjectThumb({ image, video, title }) {
   const thumb = useVideoThumb(image ? null : video);
@@ -16,7 +21,7 @@ export default function ProjectThumb({ image, video, title }) {
           alt={title}
           onLoad={() => setLoadedImage(image)}
           onError={() => setLoadedImage(image)}
-          className={`relative h-full w-full object-cover transition-opacity duration-300 ${loadedImage === image ? 'opacity-100' : 'opacity-0'}`}
+          className={`relative h-full w-full object-cover ${FADE} ${loadedImage === image ? IN : OUT}`}
         />
       </div>
     );
@@ -28,7 +33,7 @@ export default function ProjectThumb({ image, video, title }) {
         src={thumb}
         alt={title}
         onLoad={() => setShown(true)}
-        className={`h-full w-full object-cover transition-opacity duration-300 ${shown ? 'opacity-100' : 'opacity-0'}`}
+        className={`h-full w-full object-cover ${FADE} ${shown ? IN : OUT}`}
       />
     );
   }
@@ -47,7 +52,7 @@ export default function ProjectThumb({ image, video, title }) {
           if (isFinite(v.duration)) v.currentTime = v.duration / 2;
         }}
         onSeeked={() => setShown(true)}
-        className={`pointer-events-none h-full w-full object-cover transition-opacity duration-300 ${shown ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none h-full w-full object-cover ${FADE} ${shown ? IN : OUT}`}
       />
     );
   }

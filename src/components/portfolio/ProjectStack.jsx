@@ -1,14 +1,52 @@
-import { useRef, useState, useLayoutEffect } from 'react';
+import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProjectThumb from './ProjectThumb';
 
 const EASE = [0.22, 1, 0.36, 1];
+
+// Muted looping preview that plays while the card is hovered. The file is only
+// requested the first time it is hovered.
+function HoverVideo({ src, play }) {
+  const ref = useRef(null);
+  const [wanted, setWanted] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (play && !wanted) {
+      setWanted(true);
+      return;
+    }
+    const v = ref.current;
+    if (!v) return;
+    if (play) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+      v.currentTime = 0;
+      setReady(false);
+    }
+  }, [play, wanted]);
+
+  return (
+    <video
+      ref={ref}
+      src={wanted ? src : undefined}
+      muted
+      loop
+      playsInline
+      preload="none"
+      onPlaying={() => setReady(true)}
+      className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${ready && play ? 'opacity-100' : 'opacity-0'}`}
+    />
+  );
+}
 
 export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
   const containerRef = useRef(null);
   const firstCardRef = useRef(null);
   const [slot, setSlot] = useState(0);
   const [containerH, setContainerH] = useState(0);
+  const [hoverId, setHoverId] = useState(null);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -71,25 +109,30 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                 animate={{ opacity, scale }}
                 transition={{ duration: 0.4, ease: EASE }}
                 onClick={() => (isActive ? onOpen?.(p) : onSelect(p.id))}
+                onMouseEnter={() => setHoverId(p.id)}
+                onMouseLeave={() => setHoverId((id) => (id === p.id ? null : id))}
                 className="group relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
                 style={{ transformOrigin: 'center', filter: `blur(${blur}px)`, willChange: 'transform, opacity' }}
               >
                 {p.image || p.video ? (
-                  <ProjectThumb image={p.image} video={p.video} title={p.title} />
+                  <div className={`h-full w-full transition-[filter,transform] duration-500 ${p.video ? `scale-110 blur-[10px] brightness-50 ${isActive ? 'group-hover:scale-100 group-hover:blur-0 group-hover:brightness-100' : ''}` : ''}`}>
+                    <ProjectThumb image={p.image} video={p.video} title={p.title} />
+                  </div>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center">
                     <span className="max-w-xs text-sm font-medium text-white/45">{p.title}</span>
                   </div>
                 )}
                 {isActive && (p.image || p.video) && (
-                  <div className="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+                  <div className="pointer-events-none absolute bottom-2 right-2 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
                     <i className="bi bi-arrows-angle-expand text-[10px]" aria-hidden="true" />
                     <span>Click to expand</span>
                   </div>
                 )}
+                {p.video && isActive && <HoverVideo src={p.video} play={hoverId === p.id} />}
                 {p.video && (
-                  <div className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <i className="bi bi-play-fill text-sm text-white" aria-hidden="true" />
+                  <div className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${isActive ? 'group-hover:opacity-0' : ''}`}>
+                    <i className="bi bi-play-fill ml-2 text-7xl text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]" aria-hidden="true" />
                   </div>
                 )}
               </motion.div>

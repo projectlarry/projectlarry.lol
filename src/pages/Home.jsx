@@ -58,7 +58,7 @@ export default function Home() {
   const [fitBoxRef, fitContentRef, fitScale] = useFitToHeight();
 
   useEffect(() => {
-    if (!loading) document.title = content.site_title || '';
+    if (!loading) document.title = content.site_title || document.title;
   }, [content.site_title, loading]);
 
   useEffect(() => {
@@ -165,6 +165,56 @@ export default function Home() {
   useEffect(() => {
     if (!loading) setActiveId(projects[0]?.id);
   }, [loading]);
+
+  // Quick filter: press / or just start typing on the Work tab.
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef(null);
+  const q = query.trim().toLowerCase();
+  const shown = useMemo(
+    () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
+    [projects, q]
+  );
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
+
+  useEffect(() => {
+    if (shown.length && !shown.some((p) => p.id === activeId)) setActiveId(shown[0].id);
+  }, [shown]);
+
+  useEffect(() => {
+    if (tab !== 'work') closeSearch();
+  }, [tab]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (tab !== 'work' || lightbox || !entered) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key === 'Escape' && searchOpen) closeSearch();
+      else if (e.key === '/') {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (e.key.length === 1 && e.key.trim()) {
+        e.preventDefault();
+        setSearchOpen(true);
+        setQuery((prev) => prev + e.key);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tab, lightbox, entered, searchOpen]);
+
+  useEffect(() => {
+    const el = searchRef.current;
+    if (searchOpen && el && document.activeElement !== el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  }, [searchOpen, query]);
 
   const activeProject = projects.find((p) => p.id === activeId) || projects[0];
 
@@ -350,6 +400,15 @@ export default function Home() {
                 )}
               </button>
             ))}
+            {tab === 'work' && (
+              <button
+                onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                aria-label="Search projects"
+                className={`ml-auto py-1 transition-colors duration-200 ${searchOpen ? 'text-[#F5F5F7]' : 'text-[#636368] hover:text-white/80'}`}
+              >
+                <i className="bi bi-search text-[11px]" aria-hidden="true" />
+              </button>
+            )}
           </nav>
 
           {/* Content */}
@@ -365,10 +424,37 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <ScrollArea className="md:max-h-[calc(100dvh-300px)]">
-                    <ProjectList projects={projects} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                  {searchOpen && (
+                    <div className="mb-3 flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 text-sm">
+                      <i className="bi bi-search text-[11px] text-[#636368]" aria-hidden="true" />
+                      <input
+                        ref={searchRef}
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') closeSearch();
+                          else if (e.key === 'Enter' && shown[0]) {
+                            setActiveId(shown[0].id);
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        placeholder="Filter projects"
+                        spellCheck={false}
+                        autoComplete="off"
+                        className="min-w-0 flex-1 bg-transparent text-[#F5F5F7] outline-none placeholder:text-[#636368]"
+                      />
+                      <button onClick={closeSearch} aria-label="Close search" className="text-[#636368] transition-colors hover:text-white/80">
+                        <i className="bi bi-x-lg text-[10px]" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                  <ScrollArea className={searchOpen ? 'md:max-h-[calc(100dvh-352px)]' : 'md:max-h-[calc(100dvh-300px)]'}>
+                    {q && shown.length === 0 && (
+                      <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
+                    )}
+                    <ProjectList projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   </ScrollArea>
-                  {activeProject && (
+                  {activeProject && shown.length > 0 && (
                     <motion.div
                       key={`m-${activeId}`}
                       initial={{ opacity: 0, y: 10 }}
@@ -383,8 +469,8 @@ export default function Home() {
                         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#242428] to-[#111113] p-8 text-center text-sm text-white/45">{activeProject.title}</div>
                       )}
                       {activeProject.video && (
-                        <div className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                          <i className="bi bi-play-fill text-base text-white" aria-hidden="true" />
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35">
+                          <i className="bi bi-play-fill ml-1.5 text-6xl text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)]" aria-hidden="true" />
                         </div>
                       )}
                     </motion.div>
@@ -405,7 +491,7 @@ export default function Home() {
 
         {/* Right Column — Stacked Preview (work tab only) */}
         <AnimatePresence mode="wait" initial={false}>
-          {tab === 'work' && projects.length > 0 && (
+          {tab === 'work' && shown.length > 0 && (
             <motion.div
               key="work-preview"
               initial={{ opacity: 0, y: 8 }}
@@ -416,7 +502,7 @@ export default function Home() {
               className="hidden md:flex flex-1 items-start mt-10"
             >
               <ProjectStack
-                projects={projects}
+                projects={shown}
                 activeId={activeId}
                 onSelect={setActiveId}
                 onOpen={openProject}
