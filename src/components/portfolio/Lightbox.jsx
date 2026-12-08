@@ -47,7 +47,10 @@ export default function Lightbox({ image, title, video, origin, onClose }) {
         animate={{ x: tLeft, y: tTop, width: tW, height: tH, opacity: 1 }}
         exit={{ x: startX, y: startY, width: startW, height: startH, opacity: startOpacity }}
         transition={{ duration: 0.5, ease: EASE }}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          // For videos, clicking the empty space around the player closes the lightbox.
+          if (!video) e.stopPropagation();
+        }}
       >
         {video ? (
           <VideoPlayer src={video} poster={image} title={title} />
@@ -58,3 +61,4 @@ export default function Lightbox({ image, title, video, origin, onClose }) {
     </motion.div>
   );
 }
+
