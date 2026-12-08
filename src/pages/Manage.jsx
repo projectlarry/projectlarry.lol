@@ -173,14 +173,22 @@ export default function Manage() {
 
     try {
       const audioFile = form.get('musicFile');
+      const profileFile = form.get('profileImageFile');
+
       let musicUrl = form.get('music_url') || '';
+      let profileImage = content.profile_image || '';
 
       if (audioFile?.size) {
         musicUrl = await uploadFile(audioFile, 'site-content', 'background-music');
       }
 
+      if (profileFile?.size) {
+        profileImage = await uploadFile(profileFile, 'site-content', 'profile-picture');
+      }
+
     const updated = {
       ...content,
+      profile_image: profileImage,
       about: form.get('about'),
       discord_username: form.get('discord_username'),
       discord_link: form.get('discord_link'),
@@ -406,6 +414,27 @@ export default function Manage() {
             </div>
 
             <div>
+              <h3 className="mb-4 text-sm font-medium">Profile picture</h3>
+              <div className="flex flex-wrap items-center gap-5">
+                <img
+                  src={content.profile_image}
+                  alt="Current profile picture"
+                  className="h-20 w-20 rounded-full border border-white/10 bg-[#1C1C1E] object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <label className={labelClass}>Upload a new profile picture</label>
+                  <input
+                    name="profileImageFile"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="block w-full text-xs text-[#8E8E93] file:mr-3 file:rounded-lg file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-white"
+                  />
+                  <p className="mt-2 text-xs text-[#626269]">PNG, JPG, WEBP or GIF</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-5">
               <label className={labelClass}>About</label>
               <textarea name="about" className={`${inputClass} min-h-32 resize-y`} defaultValue={content.about} />
             </div>
