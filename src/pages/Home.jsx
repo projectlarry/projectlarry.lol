@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useRef, useLayoutEffect, useCallback } from 'react';
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import ProjectList from '@/components/portfolio/ProjectList';
@@ -15,37 +15,30 @@ import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { createFader } from '@/lib/audioFade';
 
-// Fades the top/bottom edge of a scroll area only when there is more content that way.
-function useScrollFade() {
-  const [fade, setFade] = useState({ top: false, bottom: false });
-  const cleanup = useRef(null);
-  const ref = useCallback((el) => {
-    cleanup.current?.();
-    cleanup.current = null;
-    if (!el) return;
+// On desktop, shrinks the page content so it all fits in the window without scrolling.
+function useFitToHeight() {
+  const boxRef = useRef(null);
+  const contentRef = useRef(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const content = contentRef.current;
     const update = () => {
-      const top = el.scrollTop > 2;
-      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
-      setFade((f) => (f.top === top && f.bottom === bottom ? f : { top, bottom }));
+      const desktop = window.innerWidth >= 768;
+      setScale(desktop ? Math.min(1, box.clientHeight / content.offsetHeight) : 1);
     };
     update();
-    el.addEventListener('scroll', update, { passive: true });
     const ro = new ResizeObserver(update);
-    ro.observe(el);
-    Array.from(el.children).forEach((c) => ro.observe(c));
-    cleanup.current = () => {
-      el.removeEventListener('scroll', update);
-      ro.disconnect();
-    };
+    ro.observe(box);
+    ro.observe(content);
+    return () => ro.disconnect();
   }, []);
-  const mask = `linear-gradient(to bottom, ${fade.top ? 'transparent' : '#000'} 0, #000 40px, #000 calc(100% - 72px), ${
-    fade.bottom ? 'transparent' : '#000'
-  } 100%)`;
-  return [ref, { maskImage: mask, WebkitMaskImage: mask }];
+
+  return [boxRef, contentRef, scale];
 }
 
 export default function Home() {
-  const [listRef, listFadeStyle] = useScrollFade();
   useLayoutEffect(() => {
     const root = document.getElementById('root');
     if (root) root.style.visibility = 'visible';
@@ -53,6 +46,7 @@ export default function Home() {
 
 
   const { projects, content, loading } = usePortfolioData();
+  const [fitBoxRef, fitContentRef, fitScale] = useFitToHeight();
 
   useEffect(() => {
     if (!loading) document.title = content.site_title || '';
@@ -182,7 +176,7 @@ export default function Home() {
   };
 
   return (
-    <div className="relative min-h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex items-start justify-center pt-14 md:pt-20">
+    <div className="relative min-h-[100dvh] md:h-[100dvh] w-full overflow-y-auto md:overflow-hidden bg-[#0A0A0B] flex flex-col pt-14 md:pt-6 md:pb-14">
       <audio
         key={musicCors ? 'music-cors' : 'music-plain'}
         ref={audioRef}
@@ -202,7 +196,12 @@ export default function Home() {
         {!entered && <IntroOverlay content={content} loading={loading} onEnter={handleEnter} />}
       </AnimatePresence>
 
-      <div className="flex w-full max-w-4xl flex-col md:flex-row items-start gap-8 md:px-8 px-6 my-16">
+      <div ref={fitBoxRef} className="flex w-full justify-center md:min-h-0 md:flex-1 md:items-center">
+      <div
+        ref={fitContentRef}
+        style={{ transform: fitScale < 1 ? `scale(${fitScale})` : undefined }}
+        className="flex w-full max-w-4xl flex-shrink-0 flex-col md:flex-row items-start gap-8 md:px-8 px-6 my-16 md:my-0 md:min-h-[664px]"
+      >
         {/* Left Column */}
         <div className="w-full md:w-[44%] flex-shrink-0 flex flex-col">
           {/* Header */}
@@ -262,7 +261,7 @@ export default function Home() {
               className="mt-5"
             >
               {tab === 'work' && (
-                <div ref={listRef} style={listFadeStyle} className="md:max-h-[55vh] md:overflow-y-auto md:pr-1 scrollbar-hide">
+                <div>
                   <ProjectList projects={projects} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   {activeProject && (
                     <motion.div
@@ -315,6 +314,7 @@ export default function Home() {
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
       </div>
 
       {/* Footer */}

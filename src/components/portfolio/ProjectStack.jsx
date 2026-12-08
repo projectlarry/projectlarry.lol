@@ -43,7 +43,7 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
     <div className="relative w-full">
       <div
         ref={containerRef}
-        className="relative w-full h-[64vh] overflow-hidden"
+        className="relative w-full h-[64vh] md:h-[600px] overflow-hidden"
         style={{
           maskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)',
           WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)',
