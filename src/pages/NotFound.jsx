@@ -1,8 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useLayoutEffect } from 'react';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 import ProjectThumb from '@/components/portfolio/ProjectThumb';
 
 export default function NotFound() {
+  useLayoutEffect(() => {
+    const root = document.getElementById('root');
+    if (root) root.style.visibility = 'visible';
+  }, []);
+
   const { projects: allProjects, content, loading } = usePortfolioData();
   const suggestions = useMemo(
     () => allProjects.filter((project) =>
