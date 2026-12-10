@@ -52,8 +52,9 @@ export default function CommissionAlert() {
           setPermission('granted');
         }
       }
-    } catch {
-      window.alert("That didn't work. Your notification subscription couldn't be saved. Try again in a moment.");
+    } catch (error) {
+      console.error('Commission notification toggle failed:', error);
+      window.alert(error?.message || "That didn't work. Your notification subscription couldn't be saved. Try again in a moment.");
     } finally {
       setBusy(false);
     }
