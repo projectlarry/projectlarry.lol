@@ -8,9 +8,9 @@ const ROOT = process.cwd();
 const W = 1200;
 const H = 630;
 const BG = '#0A0A0B';
-const SHOT_X = 380;
+const SHOT_X = 420;
 const SHOT_Y = 110;
-const SHOT_W = 760;
+const SHOT_W = 720;
 const SHOT_H = 410;
 const FRAMES = 12;
 const FRAME_DELAY = 180;
@@ -56,7 +56,7 @@ async function loadShowcase() {
 function overlay() {
   return Buffer.from(
     '<svg width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg">' +
-      '<text x="70" y="286" fill="#F5F5F7" font-family="Arial,Helvetica,sans-serif" font-size="38" font-weight="700" letter-spacing="-1">Project Larry</text>' +
+      '<text x="70" y="286" fill="#F5F5F7" font-family="Arial,Helvetica,sans-serif" font-size="36" font-weight="700" letter-spacing="-0.8">Project Larry</text>' +
       '<text x="72" y="330" fill="#929297" font-family="Arial,Helvetica,sans-serif" font-size="21">Roblox UI Designer</text>' +
       '<line x1="72" y1="370" x2="290" y2="370" stroke="#FFFFFF" stroke-opacity=".18"/>' +
       '<text x="72" y="402" fill="#77777D" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="600" letter-spacing="2">SELECTED WORK</text>' +
