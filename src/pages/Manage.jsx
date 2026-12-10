@@ -6,6 +6,11 @@ import { newTimeLeft } from '@/lib/newTag';
 import { alertsConfigured, sendCommissionAlert } from '@/lib/commissionAlerts';
 
 const slotsOpen = (c) => Number(c?.slots_total) > 0 && Number(c?.slots_open) > 0;
+const describeSend = (result) => {
+  const total = result?.total ?? 0;
+  if (!total) return 'Nobody has turned on commission notifications yet.';
+  return `Commission notifications sent to ${result.sent} of ${total} ${total === 1 ? 'subscriber' : 'subscribers'}.${result.error ? ` Push service said: ${result.error}` : ''}`;
+};
 
 const inputClass = "w-full rounded-xl border border-white/[0.09] bg-[#111113] px-4 py-3 text-sm text-[#F5F5F7] placeholder:text-[#626269] outline-none transition focus:border-white/30";
 const labelClass = "mb-2 block text-xs font-medium text-[#8E8E93]";
@@ -57,6 +62,7 @@ export default function Manage() {
   const [loading, setLoading] = useState(true);
   // The settings form only shows once the saved settings have loaded, so it never saves the defaults over them.
   const [contentLoaded, setContentLoaded] = useState(false);
+  const [testingAlert, setTestingAlert] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [tab, setTab] = useState('projects');
@@ -352,13 +358,7 @@ export default function Manage() {
       // Slots just opened up: notify visitors who turned on the bell.
       if (alertsConfigured && !slotsOpen(content) && slotsOpen(updated)) {
         try {
-          const result = await sendCommissionAlert();
-          const total = result?.total ?? 0;
-          setMessage(
-            total === 0
-              ? 'Website settings saved. Nobody has turned on commission notifications yet.'
-              : `Website settings saved. Commission notifications sent to ${result.sent} of ${total} ${total === 1 ? 'subscriber' : 'subscribers'}.${result.error ? ` Push service said: ${result.error}` : ''}`
-          );
+          setMessage(`Website settings saved. ${describeSend(await sendCommissionAlert())}`);
         } catch (notifyError) {
           setMessage(`Website settings saved, but notifications couldn't be sent: ${notifyError.message}`);
         }
@@ -807,6 +807,24 @@ export default function Manage() {
                   <input name="slots_total" type="number" min="0" className={inputClass} defaultValue={content.slots_total ?? 0} />
                 </div>
               </div>
+              {alertsConfigured && (
+                <button
+                  type="button"
+                  className={`${secondaryClass} mt-4`}
+                  disabled={testingAlert}
+                  onClick={async () => {
+                    setTestingAlert(true);
+                    try {
+                      setMessage(`Test sent. ${describeSend(await sendCommissionAlert(true))}`);
+                    } catch (error) {
+                      setMessage(`Test notification failed: ${error.message}`);
+                    }
+                    setTestingAlert(false);
+                  }}
+                >
+                  {testingAlert ? 'Sending...' : 'Send test notification'}
+                </button>
+              )}
             </div>
 
             <div className="border-t border-white/[0.08] pt-5">

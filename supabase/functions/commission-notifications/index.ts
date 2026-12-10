@@ -3,6 +3,19 @@
 // (visitors call it without signing in; "notify" checks for a signed-in Manage user itself)
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createECDH } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+
+// The public key must belong to the private key, or every push service rejects the notifications.
+const keysMatch = (publicKey: string, privateKey: string) => {
+  try {
+    const ecdh = createECDH('prime256v1');
+    ecdh.setPrivateKey(Buffer.from(privateKey, 'base64url'));
+    return ecdh.getPublicKey('base64url') === publicKey.replace(/=+$/, '');
+  } catch {
+    return false;
+  }
+};
 
 const cors = {
   'Access-Control-Allow-Origin': Deno.env.get('SITE_ORIGIN') || '*',
@@ -41,16 +54,21 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
   const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
-  if (!url || !serviceKey || !anonKey || !publicKey || !privateKey) {
+  if (!url || !serviceKey || !publicKey || !privateKey) {
     return json({ error: 'Push notifications are not set up yet.' }, 503);
   }
 
   try {
     const db = createClient(url, serviceKey);
-    const { action, subscription, endpoint } = await req.json();
+    const { action, subscription, endpoint, test } = await req.json();
+
+    // The site subscribes with this key, so browsers and the server always use the same key pair.
+    if (action === 'config') {
+      if (!keysMatch(publicKey, privateKey)) return json({ error: "VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY aren't a pair." }, 500);
+      return json({ publicKey });
+    }
 
     if (action === 'subscribe') {
       const keys = subscription?.keys;
@@ -72,11 +90,10 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'notify') {
-      const auth = createClient(url, anonKey, {
-        global: { headers: { Authorization: req.headers.get('Authorization') || '' } },
-      });
-      const { data: user } = await auth.auth.getUser();
-      if (!user?.user) return json({ error: 'Unauthorized' }, 401);
+      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      const { data: user } = token ? await db.auth.getUser(token) : { data: null };
+      if (!user?.user) return json({ error: 'Unauthorized. Sign in on the Manage page again.' }, 401);
+      if (!keysMatch(publicKey, privateKey)) return json({ error: "VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY aren't a pair, so push services would reject every notification." }, 500);
 
       // Everything in the message comes from the settings saved on the Manage page.
       const { data: row, error: contentError } = await db.from('site_content').select('data').eq('id', 1).maybeSingle();
@@ -84,12 +101,13 @@ Deno.serve(async (req) => {
       const content = row?.data || {};
       const open = Number(content.slots_open);
       const total = Number(content.slots_total);
-      if (!(total > 0 && open > 0)) return json({ ok: true, sent: 0, skipped: 'Slots are not open.' });
+      // A test (the Manage page button) goes out whatever the slots say.
+      if (!test && !(total > 0 && open > 0)) return json({ ok: true, sent: 0, skipped: 'Slots are not open.' });
 
       const site = Deno.env.get('SITE_ORIGIN') || '/';
       const payload = JSON.stringify({
         title: content.site_name || 'Commissions are open',
-        body: `${open} of ${total} commission slots open`,
+        body: test ? 'Test notification. Commission notifications are working.' : `${open} of ${total} commission slots open`,
         icon: content.site_icon || undefined,
         url: site,
       });

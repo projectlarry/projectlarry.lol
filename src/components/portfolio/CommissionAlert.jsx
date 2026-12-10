@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { alertsAvailable, hasAlert, turnOnAlert, turnOffAlert } from '@/lib/commissionAlerts';
+import { alertsAvailable, hasAlert, syncAlert, turnOnAlert, turnOffAlert } from '@/lib/commissionAlerts';
 
 // Bell next to "Commission slots full". Uses the same compact button treatment as the footer controls.
 export default function CommissionAlert() {
@@ -23,6 +23,7 @@ export default function CommissionAlert() {
       try {
         const subscribed = await hasAlert();
         if (active) setOn(subscribed);
+        if (subscribed) syncAlert().catch((error) => console.warn('Could not re-save the notification subscription:', error));
       } catch {
         if (active) setOn(false);
       }
