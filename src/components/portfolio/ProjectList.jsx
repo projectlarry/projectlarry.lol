@@ -10,10 +10,8 @@ export default function ProjectList({
   activeId,
   onSelect,
   onOpen,
-  favoriteIds = [],
   compareIds = [],
   compareMode = false,
-  onFavorite,
   onCompare
 }) {
   const introClass = intro === 'play' ? 'list-in' : intro === 'wait' ? 'opacity-0' : '';
@@ -24,7 +22,6 @@ export default function ProjectList({
       {projects.map((project, i) => {
         const isActive = activeId === project.id;
         const isCompared = compareIds.includes(project.id);
-        const isFavorite = favoriteIds.includes(project.id);
 
         return (
           <Fragment key={project.id}>
@@ -65,18 +62,6 @@ export default function ProjectList({
                 </span>
                 <span className="shrink-0 text-xs text-[#8E8E93]">{project.year}</span>
               </button>
-              {!compareMode && (
-                <button
-                  type="button"
-                  onClick={() => onFavorite?.(project.id)}
-                  aria-label={isFavorite ? 'Remove favorite' : 'Add favorite'}
-                  aria-pressed={isFavorite}
-                  data-tip={isFavorite ? 'Favorited' : 'Add to favorites'}
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs transition hover:bg-white/[0.08] hover:text-white ${isFavorite ? 'text-white opacity-100' : 'text-[#626269] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'}`}
-                >
-                  <i className={`bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'}`} aria-hidden="true" />
-                </button>
-              )}
             </div>
           </Fragment>
         );
