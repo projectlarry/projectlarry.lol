@@ -21,6 +21,7 @@ import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { createFader } from '@/lib/audioFade';
 import { preloadImage } from '@/lib/preload';
 import { lastUpdated } from '@/lib/updated';
+import AvailabilityNotifications from '@/components/portfolio/AvailabilityNotifications';
 
 // On desktop, shrinks the page content so it all fits in the window without scrolling.
 function useFitToHeight() {
@@ -120,6 +121,12 @@ export default function Home() {
 
   const [tab, setTab] = useState('work');
   const [activeId, setActiveId] = useState(projects[0]?.id);
+  const [favoriteIds, setFavoriteIds] = useState(() => { try { return JSON.parse(localStorage.getItem('larry-favorites') || '[]'); } catch { return []; } });
+  const [compareIds, setCompareIds] = useState([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  useEffect(() => { try { localStorage.setItem('larry-favorites', JSON.stringify(favoriteIds)); } catch {} }, [favoriteIds]);
+  const toggleFavorite = (id) => setFavoriteIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
+  const toggleCompare = (id) => setCompareIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : ids.length < 3 ? [...ids, id] : ids);
   const [lightbox, setLightbox] = useState(null);
   const [entered, setEntered] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -197,8 +204,8 @@ export default function Home() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const q = query.trim().toLowerCase();
   const shown = useMemo(
-    () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
-    [projects, q]
+    () => projects.filter((p) => (!q || (p.title || '').toLowerCase().includes(q)) && (!favoritesOnly || favoriteIds.includes(p.id))),
+    [projects, q, favoritesOnly, favoriteIds]
   );
   const closeSearch = () => {
     setSearchOpen(false);
@@ -442,6 +449,7 @@ export default function Home() {
                 : 'Commission slots full'}
             </div>
           )}
+          {Number(content.slots_total) > 0 && Number(content.slots_open) <= 0 && <AvailabilityNotifications />}
 
           {/* Navigation */}
           <nav className="mt-8 flex gap-5 text-xs" aria-label="Portfolio sections">
@@ -494,6 +502,19 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
+                  <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
+                    <button onClick={() => setFavoritesOnly(value => !value)} className={"rounded-lg px-2.5 py-1.5 text-[11px] transition " + (favoritesOnly ? "bg-white text-[#0A0A0B]" : "bg-white/[0.05] text-[#8E8E93] hover:bg-white/[0.09]")}><i className="bi bi-heart-fill mr-1.5" />Favorites {favoriteIds.length ? "(" + favoriteIds.length + ")" : ""}</button>
+                    <button onClick={() => setCompareIds([])} disabled={!compareIds.length} className="rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-[11px] text-[#8E8E93] transition hover:bg-white/[0.09] disabled:opacity-30">Clear comparison {compareIds.length ? "(" + compareIds.length + ")" : ""}</button>
+                    <span className="text-[10px] text-[#626269]">Use the heart and compare controls beside each project.</span>
+                  </div>
+                  {compareIds.length > 0 && (
+                    <div className="mb-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
+                      <div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-mono uppercase tracking-wider text-[#8E8E93]">Project comparison</span><button onClick={() => setCompareIds([])} className="text-[11px] text-[#8E8E93] hover:text-white">Close</button></div>
+                      <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(" + compareIds.length + ", minmax(0, 1fr))" }}>
+                        {compareIds.map(id => { const p = projects.find(item => item.id === id); return p && <div key={id} className="min-w-0">{p.image ? <img src={p.image} alt={p.title} className="mb-2 aspect-[4/3] w-full rounded-lg object-cover bg-[#1C1C1E]" /> : <div className="mb-2 flex aspect-[4/3] items-center justify-center rounded-lg bg-[#1C1C1E] text-[10px] text-[#626269]">No preview</div>}<p className="truncate text-[11px] text-[#F5F5F7]">{p.title}</p><p className="mt-0.5 text-[10px] text-[#8E8E93]">{p.year || "Year not set"}</p><button onClick={() => setCompareIds(ids => ids.filter(item => item !== id))} className="mt-1 text-[10px] text-[#8E8E93] hover:text-white">Remove</button></div>; })}
+                      </div>
+                    </div>
+                  )}
                   {searchOpen && (
                     <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
                       <i className="bi bi-search text-[11px] text-[#636368]" aria-hidden="true" />
