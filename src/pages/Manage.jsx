@@ -352,8 +352,13 @@ export default function Manage() {
       // Slots just opened up: notify visitors who turned on the bell.
       if (alertsConfigured && !slotsOpen(content) && slotsOpen(updated)) {
         try {
-          await sendCommissionAlert();
-          setMessage('Website settings saved. Commission notifications sent.');
+          const result = await sendCommissionAlert();
+          const total = result?.total ?? 0;
+          setMessage(
+            total === 0
+              ? 'Website settings saved. Nobody has turned on commission notifications yet.'
+              : `Website settings saved. Commission notifications sent to ${result.sent} of ${total} ${total === 1 ? 'subscriber' : 'subscribers'}.${result.error ? ` Push service said: ${result.error}` : ''}`
+          );
         } catch (notifyError) {
           setMessage(`Website settings saved, but notifications couldn't be sent: ${notifyError.message}`);
         }
