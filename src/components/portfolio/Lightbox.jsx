@@ -142,7 +142,7 @@ const SHORTCUTS = {
 };
 
 const Kbd = ({ children }) => (
-  <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-white/10 bg-white/[0.07] px-1.5 text-[11px] font-semibold leading-none text-white shadow-[0_1px_0_rgba(255,255,255,0.08)]">
+  <kbd className="font-sans text-xs font-semibold leading-none text-white">
     {children}
   </kbd>
 );
@@ -187,7 +187,7 @@ function KeyHints({ video, browse, box }) {
         >
           <div
             aria-label="Keyboard shortcuts"
-            className="flex max-w-full items-center justify-center gap-1 overflow-hidden rounded-xl border border-white/[0.06] bg-[#1C1C1E] px-1.5 py-1.5 text-xs font-medium text-[#F5F5F7] shadow-xl shadow-black/60"
+            className="flex max-w-full items-center justify-center gap-1 overflow-hidden rounded-xl bg-[#1C1C1E] px-2 py-1.5 text-xs font-medium text-[#F5F5F7] shadow-xl shadow-black/60"
           >
             {items.map(([keys, label], i) => (
               <div key={label} className="flex min-w-0 items-center">
