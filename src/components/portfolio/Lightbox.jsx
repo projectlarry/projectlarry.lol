@@ -244,7 +244,8 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
   const stopSlideshow = (e) => {
     if (playing && !e.target.closest?.('[data-toolbar]')) onPlayingChange?.(false);
   };
-  const tool = 'flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
+  // Same bar and buttons as the zoom controls.
+  const tool = 'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[#F5F5F7] transition-colors hover:bg-white/10';
 
   const arrow = (onClick) => (e) => {
     e.stopPropagation();
@@ -258,6 +259,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       exit={{ opacity: 0 }}
       transition={{ duration: 0.3, ease: EASE }}
       data-lightbox
+      data-project-id={id}
       onClick={onClose}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
@@ -267,10 +269,10 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
     >
       <LightboxMedia key={id} onClose={onClose} onBox={setBox} {...media} />
       <KeyHints video={!!media.video} browse={!!onNext} box={box} />
-      <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
+      <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex items-center gap-1 rounded-xl bg-[#1C1C1E] p-1 shadow-xl shadow-black/60">
         {onPlayingChange && (
           <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>
-            <i className={`bi ${playing ? 'bi-pause-fill text-lg' : 'bi-collection-play text-base'}`} aria-hidden="true" />
+            <i className={`bi ${playing ? 'bi-pause-fill' : 'bi-collection-play'} text-sm`} aria-hidden="true" />
           </button>
         )}
         {onShare && (

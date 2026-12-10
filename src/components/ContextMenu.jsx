@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { isFavorite, toggleFavorite } from '@/lib/favorites';
 
 const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key }));
 const copy = (text) => navigator.clipboard.writeText(text);
@@ -36,6 +37,9 @@ const itemsFor = (e) => {
   const link = e.target.closest('a[href]');
   const video = e.target.closest('[data-video-player]')?.querySelector('video');
   const text = window.getSelection().toString();
+  // Project rows, preview cards and the fullscreen view all say which project they are.
+  const hitProject = e.target.closest('[data-project-id], [data-stack-card]');
+  const project = hitProject && (hitProject.dataset.projectId || hitProject.dataset.stackCard);
   return [
     video && [
       [video.paused ? 'bi-play-fill' : 'bi-pause-fill', video.paused ? 'Play' : 'Pause', () => video.paused ? video.play() : video.pause()],
@@ -50,6 +54,11 @@ const itemsFor = (e) => {
       ['bi-image', 'Copy image', () => copyImage(img.src)],
       ['bi-download', 'Save image', () => saveImage(img.src)],
       ['bi-box-arrow-up-right', 'Open in new tab', () => window.open(img.src, '_blank', 'noopener')],
+    ],
+    project && [
+      isFavorite(project)
+        ? ['bi-heart-fill', 'Remove from favorites', () => toggleFavorite(project)]
+        : ['bi-heart', 'Add to favorites', () => toggleFavorite(project)],
     ],
     zoom && [
       ['bi-zoom-in', 'Zoom in', () => press('+'), '+'],

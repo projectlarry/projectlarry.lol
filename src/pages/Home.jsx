@@ -562,6 +562,7 @@ export default function Home() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3, ease: 'easeOut' }}
                       onClick={() => openProject(activeProject)}
+                      data-project-id={activeProject.id}
                       className="md:hidden mt-4 relative w-full aspect-[5/4] rounded-2xl overflow-hidden bg-[#1C1C1E] cursor-pointer"
                     >
                       {activeProject.image || activeProject.video ? (
