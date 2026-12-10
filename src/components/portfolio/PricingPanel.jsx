@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 const DEFAULT_METHODS = [
   { name: 'CashApp', icon: 'https://media.db.com/images/public/6a549286fe10d0f8e00f032d/130d58b47_Vector.png' },
@@ -14,11 +14,10 @@ export default function PricingPanel({ content }) {
   const [type, setType] = useState('custom');
   const [estimateOpen, setEstimateOpen] = useState(false);
 
-  const estimate = useMemo(() => {
-    const perFrameMin = type === 'custom' ? min + imported : imported;
-    const perFrameMax = type === 'custom' ? max + imported : imported;
-    return { min: perFrameMin * frames, max: perFrameMax * frames };
-  }, [type, frames, min, max, imported]);
+  const perFrameMin = type === 'custom' ? min + imported : imported;
+  const perFrameMax = type === 'custom' ? max + imported : imported;
+  const totalMin = perFrameMin * frames;
+  const totalMax = perFrameMax * frames;
 
   return (
     <div className="mt-8 space-y-6">
@@ -44,32 +43,48 @@ export default function PricingPanel({ content }) {
           aria-expanded={estimateOpen}
           className="flex items-center gap-2 text-xs text-[#8E8E93] transition hover:text-[#F5F5F7]"
         >
-          <i className="bi bi-calculator text-[11px]" />
+          <i className="bi bi-calculator text-[11px]" aria-hidden="true" />
           Estimate a commission
-          <i className={"bi " + (estimateOpen ? "bi-chevron-up" : "bi-chevron-down") + " ml-1 text-[9px]"} />
+          <i className={`bi ${estimateOpen ? 'bi-chevron-up' : 'bi-chevron-down'} ml-1 text-[9px]`} aria-hidden="true" />
         </button>
         {estimateOpen && (
           <div className="mt-4 max-w-sm">
-            <div className="mb-3 flex items-center gap-4">
-              <button type="button" onClick={() => setType('custom')} className={"text-xs transition " + (type === 'custom' ? "text-[#F5F5F7]" : "text-[#77777D] hover:text-white")}>Custom</button>
-              <button type="button" onClick={() => setType('imported')} className={"text-xs transition " + (type === 'imported' ? "text-[#F5F5F7]" : "text-[#77777D] hover:text-white")}>Imported</button>
+            <div className="mb-4 flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setType('custom')}
+                aria-pressed={type === 'custom'}
+                className={`relative pb-1 text-xs transition ${type === 'custom' ? 'text-[#F5F5F7]' : 'text-[#77777D] hover:text-white'}`}
+              >
+                Custom
+                {type === 'custom' && <span className="absolute inset-x-0 bottom-0 h-px bg-white/60" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setType('imported')}
+                aria-pressed={type === 'imported'}
+                className={`relative pb-1 text-xs transition ${type === 'imported' ? 'text-[#F5F5F7]' : 'text-[#77777D] hover:text-white'}`}
+              >
+                Imported
+                {type === 'imported' && <span className="absolute inset-x-0 bottom-0 h-px bg-white/60" />}
+              </button>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <label className="text-xs text-[#8E8E93]" htmlFor="quote-frames">Number of frames</label>
-              <input
-                id="quote-frames"
-                type="number"
-                min="1"
-                max="100"
-                value={frames}
-                onChange={event => setFrames(Math.min(100, Math.max(1, Number(event.target.value) || 1)))}
-                className="w-16 border-b border-white/[0.16] bg-transparent px-1 py-1 text-right text-sm text-[#F5F5F7] outline-none focus:border-white/50"
-              />
+              <label className="text-xs text-[#8E8E93]" htmlFor="quote-frames">Frames</label>
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => setFrames(value => Math.max(1, value - 1))} disabled={frames <= 1} aria-label="Remove one frame" className="flex h-7 w-7 items-center justify-center rounded-md text-[#8E8E93] transition hover:bg-white/[0.07] hover:text-white disabled:opacity-30">
+                  <i className="bi bi-dash" aria-hidden="true" />
+                </button>
+                <output id="quote-frames" aria-live="polite" className="min-w-5 text-center text-sm tabular-nums text-[#F5F5F7]">{frames}</output>
+                <button type="button" onClick={() => setFrames(value => Math.min(100, value + 1))} disabled={frames >= 100} aria-label="Add one frame" className="flex h-7 w-7 items-center justify-center rounded-md text-[#8E8E93] transition hover:bg-white/[0.07] hover:text-white disabled:opacity-30">
+                  <i className="bi bi-plus" aria-hidden="true" />
+                </button>
+              </div>
             </div>
             <p className="mt-3 text-xs text-[#8E8E93]">
-              Estimated total: <span className="font-medium text-[#F5F5F7]">{estimate.min === estimate.max ? `$${estimate.min}` : `$${estimate.min} – $${estimate.max}`}</span>
+              Estimated total: <span className="font-medium tabular-nums text-[#F5F5F7]">{totalMin === totalMax ? `$${totalMin}` : `$${totalMin} – $${totalMax}`}</span>
             </p>
-            <p className="mt-1 text-[10px] text-[#636368]">Final price depends on complexity and style.</p>
+            <p className="mt-1 text-[10px] text-[#636368]">Estimate only. Final price depends on complexity and style.</p>
           </div>
         )}
       </div>

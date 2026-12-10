@@ -206,7 +206,7 @@ function KeyHints({ video, browse, box }) {
 const ARROW =
   'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
 
-export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared, playing, onPlayingChange, ...media }) {
+export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared, isFavorite, onToggleFavorite, playing, onPlayingChange, ...media }) {
   const touchStart = useRef(null);
   const [box, setBox] = useState(null);
 
@@ -268,6 +268,11 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       <LightboxMedia key={id} onClose={onClose} onBox={setBox} {...media} />
       <KeyHints video={!!media.video} browse={!!onNext} box={box} />
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
+        {onToggleFavorite && (
+          <button onClick={onToggleFavorite} className={tool} aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={!!isFavorite} data-tip={isFavorite ? 'Favorited' : 'Add to favorites'} data-tip-text="Save this project to your favorites on this device.">
+            <i className={`bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} text-sm`} aria-hidden="true" />
+          </button>
+        )}
         {onPlayingChange && (
           <button onClick={() => onPlayingChange(!playing)} className={tool} aria-label={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip={playing ? 'Pause slideshow' : 'Play slideshow'} data-tip-text={playing ? 'Stay on this project.' : 'Flips through every project on its own.'}>
             <i className={`bi ${playing ? 'bi-pause-fill text-lg' : 'bi-collection-play text-base'}`} aria-hidden="true" />
