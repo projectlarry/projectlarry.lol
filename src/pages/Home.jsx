@@ -26,21 +26,22 @@ import AvailabilityNotifications from '@/components/portfolio/AvailabilityNotifi
 function ProjectComparisonPreview({ projects, onRemove, onOpen, mobile = false }) {
   return (
     <div className={mobile ? "mt-5 md:hidden" : "w-full"}>
-      <div className="mb-4">
-        <p className="text-xs font-medium text-[#F5F5F7]">Project comparison</p>
-        <p className="mt-1 text-[11px] text-[#77777D]">{projects.length} projects · Select a preview to open it</p>
+      <div className="mb-5">
+        <p className="text-center text-sm font-medium text-[#F5F5F7]">Comparing {projects.length} projects</p>
+        <p className="mt-1 text-center text-[11px] text-[#77777D]">Select a preview to open it</p>
       </div>
       <div
-        className="grid items-start gap-3"
+        className="grid items-start gap-4"
         style={{ gridTemplateColumns: `repeat(${projects.length}, minmax(0, 1fr))` }}
       >
         {projects.map(project => (
           <div key={project.id} className="min-w-0">
+            <p className="mb-3 truncate text-center text-sm font-medium text-[#F5F5F7]" title={project.title}>{project.title}</p>
             <button
               type="button"
               onClick={() => onOpen(project)}
               aria-label={`Open ${project.title}`}
-              className="group block w-full overflow-hidden rounded-xl bg-[#1C1C1E] text-left"
+              className="group block w-full overflow-hidden rounded-2xl bg-[#1C1C1E] text-left"
             >
               <div className="aspect-[5/4] w-full overflow-hidden">
                 {project.image || project.video ? (
@@ -50,11 +51,8 @@ function ProjectComparisonPreview({ projects, onRemove, onOpen, mobile = false }
                 )}
               </div>
             </button>
-            <div className="mt-2 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-xs text-[#F5F5F7]">{project.title}</p>
-                <p className="mt-1 text-[10px] text-[#77777D]">{project.year || "Year not set"}{project.video ? " · Video" : ""}</p>
-              </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="truncate text-[10px] text-[#77777D]">{project.year || "Year not set"}{project.video ? " · Video" : ""}</p>
               <button
                 type="button"
                 onClick={() => onRemove(project.id)}
@@ -71,7 +69,6 @@ function ProjectComparisonPreview({ projects, onRemove, onOpen, mobile = false }
   );
 }
 
-// On desktop, shrinks the page content so it all fits in the window without scrolling.
 function useFitToHeight() {
   const boxRef = useRef(null);
   const contentRef = useRef(null);
