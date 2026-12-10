@@ -12,6 +12,7 @@ export default function PricingPanel({ content }) {
   const methods = content?.payment_methods?.length ? content.payment_methods : DEFAULT_METHODS;
   const [frames, setFrames] = useState(1);
   const [type, setType] = useState('custom');
+  const [estimateOpen, setEstimateOpen] = useState(false);
 
   const estimate = useMemo(() => {
     const perFrameMin = type === 'custom' ? min + imported : imported;
@@ -36,41 +37,41 @@ export default function PricingPanel({ content }) {
         </p>
       </div>
 
-      <div className="border-t border-white/[0.08] pt-5">
-        <p className="mb-3 text-[10px] font-mono uppercase tracking-wider text-[#8E8E93]">Estimate a commission</p>
-        <div className="mb-3 flex gap-2">
-          <button
-            type="button"
-            onClick={() => setType('custom')}
-            className={"rounded-lg px-3 py-2 text-xs transition " + (type === 'custom' ? 'bg-white text-[#0A0A0B]' : 'bg-white/[0.05] text-[#8E8E93] hover:bg-white/[0.09]')}
-          >
-            Custom UI
-          </button>
-          <button
-            type="button"
-            onClick={() => setType('imported')}
-            className={"rounded-lg px-3 py-2 text-xs transition " + (type === 'imported' ? 'bg-white text-[#0A0A0B]' : 'bg-white/[0.05] text-[#8E8E93] hover:bg-white/[0.09]')}
-          >
-            Imported UI
-          </button>
-        </div>
-        <label className="mb-2 block text-xs text-[#8E8E93]" htmlFor="quote-frames">Number of frames</label>
-        <input
-          id="quote-frames"
-          type="number"
-          min="1"
-          max="100"
-          value={frames}
-          onChange={event => setFrames(Math.min(100, Math.max(1, Number(event.target.value) || 1)))}
-          className="w-20 rounded-lg border border-white/[0.09] bg-[#111113] px-3 py-2 text-sm text-white outline-none focus:border-white/30"
-        />
-        <div className="mt-4 rounded-xl bg-white/[0.04] p-3">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-[#8E8E93]">Estimated total</p>
-          <p className="mt-1 text-xl font-semibold text-[#F5F5F7]">
-            {estimate.min === estimate.max ? `$${estimate.min}` : `$${estimate.min} – $${estimate.max}`}
-          </p>
-          <p className="mt-1 text-[10px] text-[#626269]">Based on listed per-frame rates. Final price depends on complexity and style.</p>
-        </div>
+      <div className="border-t border-white/[0.08] pt-4">
+        <button
+          type="button"
+          onClick={() => setEstimateOpen(open => !open)}
+          aria-expanded={estimateOpen}
+          className="flex items-center gap-2 text-xs text-[#8E8E93] transition hover:text-[#F5F5F7]"
+        >
+          <i className="bi bi-calculator text-[11px]" />
+          Estimate a commission
+          <i className={"bi " + (estimateOpen ? "bi-chevron-up" : "bi-chevron-down") + " ml-1 text-[9px]"} />
+        </button>
+        {estimateOpen && (
+          <div className="mt-4 max-w-sm">
+            <div className="mb-3 flex items-center gap-4">
+              <button type="button" onClick={() => setType('custom')} className={"text-xs transition " + (type === 'custom' ? "text-[#F5F5F7]" : "text-[#77777D] hover:text-white")}>Custom</button>
+              <button type="button" onClick={() => setType('imported')} className={"text-xs transition " + (type === 'imported' ? "text-[#F5F5F7]" : "text-[#77777D] hover:text-white")}>Imported</button>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <label className="text-xs text-[#8E8E93]" htmlFor="quote-frames">Number of frames</label>
+              <input
+                id="quote-frames"
+                type="number"
+                min="1"
+                max="100"
+                value={frames}
+                onChange={event => setFrames(Math.min(100, Math.max(1, Number(event.target.value) || 1)))}
+                className="w-16 border-b border-white/[0.16] bg-transparent px-1 py-1 text-right text-sm text-[#F5F5F7] outline-none focus:border-white/50"
+              />
+            </div>
+            <p className="mt-3 text-xs text-[#8E8E93]">
+              Estimated total: <span className="font-medium text-[#F5F5F7]">{estimate.min === estimate.max ? `$${estimate.min}` : `$${estimate.min} – $${estimate.max}`}</span>
+            </p>
+            <p className="mt-1 text-[10px] text-[#636368]">Final price depends on complexity and style.</p>
+          </div>
+        )}
       </div>
 
       <div>
