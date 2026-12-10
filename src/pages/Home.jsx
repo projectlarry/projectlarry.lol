@@ -21,7 +21,6 @@ import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { createFader } from '@/lib/audioFade';
 import { preloadImage } from '@/lib/preload';
 import { lastUpdated } from '@/lib/updated';
-import AvailabilityNotifications from '@/components/portfolio/AvailabilityNotifications';
 
 // On desktop, shrinks the page content so it all fits in the window without scrolling.
 function useFitToHeight() {
@@ -121,13 +120,6 @@ export default function Home() {
 
   const [tab, setTab] = useState('work');
   const [activeId, setActiveId] = useState(projects[0]?.id);
-  const [favoriteIds, setFavoriteIds] = useState(() => { try { return JSON.parse(localStorage.getItem('larry-favorites') || '[]'); } catch { return []; } });
-  const [compareIds, setCompareIds] = useState([]);
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  useEffect(() => { try { localStorage.setItem('larry-favorites', JSON.stringify(favoriteIds)); } catch {} }, [favoriteIds]);
-  const toggleFavorite = (id) => setFavoriteIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
-  const toggleCompare = (id) => setCompareIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : ids.length < 3 ? [...ids, id] : ids);
   const [lightbox, setLightbox] = useState(null);
   const [entered, setEntered] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -205,8 +197,8 @@ export default function Home() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const q = query.trim().toLowerCase();
   const shown = useMemo(
-    () => projects.filter((p) => (!q || (p.title || '').toLowerCase().includes(q)) && (!favoritesOnly || favoriteIds.includes(p.id))),
-    [projects, q, favoritesOnly, favoriteIds]
+    () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
+    [projects, q]
   );
   const closeSearch = () => {
     setSearchOpen(false);
@@ -450,7 +442,6 @@ export default function Home() {
                 : 'Commission slots full'}
             </div>
           )}
-          {Number(content.slots_total) > 0 && Number(content.slots_open) <= 0 && <AvailabilityNotifications />}
 
           {/* Navigation */}
           <nav className="mt-8 flex gap-5 text-xs" aria-label="Portfolio sections">
@@ -503,16 +494,6 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <div className="mb-2 flex min-h-7 items-center gap-3 px-1">
-                    <button onClick={() => setFavoritesOnly(value => !value)} className={"flex items-center gap-1.5 text-[11px] transition " + (favoritesOnly ? "text-[#F5F5F7]" : "text-[#77777D] hover:text-[#F5F5F7]")}>
-                      <i className="bi bi-heart-fill text-[10px]" /> Favorites{favoriteIds.length ? " (" + favoriteIds.length + ")" : ""}
-                    </button>
-                    {compareIds.length >= 2 && (
-                      <button onClick={() => setCompareOpen(true)} className="flex items-center gap-1.5 text-[11px] text-[#77777D] transition hover:text-[#F5F5F7]">
-                        <i className="bi bi-columns-gap text-[10px]" /> Compare ({compareIds.length})
-                      </button>
-                    )}
-                  </div>
                   {searchOpen && (
                     <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
                       <i className="bi bi-search text-[11px] text-[#636368]" aria-hidden="true" />
@@ -548,7 +529,7 @@ export default function Home() {
                     {q && shown.length === 0 && (
                       <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
                     )}
-                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} favoriteIds={favoriteIds} compareIds={compareIds} onFavorite={toggleFavorite} onCompare={toggleCompare} />
+                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   </ScrollArea>
                   {updated && <p className="mt-2 px-3 text-[11px] text-[#636368] md:hidden">Updated {updated}</p>}
                   {activeProject && shown.length > 0 && (
@@ -634,44 +615,6 @@ export default function Home() {
           >
             <i className="bi bi-arrow-up text-sm" aria-hidden="true" />
           </motion.button>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {compareOpen && (
-          <motion.div
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 px-4 py-8 backdrop-blur-sm"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onMouseDown={event => { if (event.target === event.currentTarget) setCompareOpen(false); }}
-          >
-            <motion.div
-              role="dialog" aria-modal="true" aria-label="Project comparison"
-              initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}
-              transition={{ duration: 0.18 }}
-              className="w-full max-w-3xl rounded-xl border border-white/[0.1] bg-[#101012] p-4 shadow-2xl shadow-black/50 sm:p-5"
-            >
-              <div className="mb-4 flex items-center justify-between">
-                <p className="text-xs font-medium text-[#F5F5F7]">Compare projects</p>
-                <button onClick={() => setCompareOpen(false)} aria-label="Close comparison" className="flex h-7 w-7 items-center justify-center rounded-md text-[#77777D] transition hover:bg-white/[0.07] hover:text-white"><i className="bi bi-x-lg text-xs" /></button>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {compareIds.map(id => {
-                  const project = projects.find(item => item.id === id);
-                  if (!project) return null;
-                  return (
-                    <div key={id} className="min-w-0">
-                      <div className="mb-2 aspect-[5/4] overflow-hidden rounded-lg bg-[#1C1C1E]">
-                        {project.image ? <img src={project.image} alt={project.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-[#636368]">No preview</div>}
-                      </div>
-                      <p className="truncate text-xs text-[#F5F5F7]">{project.title}</p>
-                      <p className="mt-1 text-[10px] text-[#77777D]">{project.year || "Year not set"}</p>
-                      <button onClick={() => { setCompareIds(ids => ids.filter(item => item !== id)); if (compareIds.length <= 2) setCompareOpen(false); }} className="mt-2 text-[10px] text-[#77777D] transition hover:text-white">Remove</button>
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          </motion.div>
         )}
       </AnimatePresence>
 
