@@ -123,6 +123,7 @@ export default function Home() {
   const [activeId, setActiveId] = useState(projects[0]?.id);
   const [favoriteIds, setFavoriteIds] = useState(() => { try { return JSON.parse(localStorage.getItem('larry-favorites') || '[]'); } catch { return []; } });
   const [compareIds, setCompareIds] = useState([]);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   useEffect(() => { try { localStorage.setItem('larry-favorites', JSON.stringify(favoriteIds)); } catch {} }, [favoriteIds]);
   const toggleFavorite = (id) => setFavoriteIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
@@ -502,19 +503,16 @@ export default function Home() {
             >
               {tab === 'work' && (
                 <div>
-                  <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
-                    <button onClick={() => setFavoritesOnly(value => !value)} className={"rounded-lg px-2.5 py-1.5 text-[11px] transition " + (favoritesOnly ? "bg-white text-[#0A0A0B]" : "bg-white/[0.05] text-[#8E8E93] hover:bg-white/[0.09]")}><i className="bi bi-heart-fill mr-1.5" />Favorites {favoriteIds.length ? "(" + favoriteIds.length + ")" : ""}</button>
-                    <button onClick={() => setCompareIds([])} disabled={!compareIds.length} className="rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-[11px] text-[#8E8E93] transition hover:bg-white/[0.09] disabled:opacity-30">Clear comparison {compareIds.length ? "(" + compareIds.length + ")" : ""}</button>
-                    <span className="text-[10px] text-[#626269]">Use the heart and compare controls beside each project.</span>
+                  <div className="mb-2 flex min-h-7 items-center gap-3 px-1">
+                    <button onClick={() => setFavoritesOnly(value => !value)} className={"flex items-center gap-1.5 text-[11px] transition " + (favoritesOnly ? "text-[#F5F5F7]" : "text-[#77777D] hover:text-[#F5F5F7]")}>
+                      <i className="bi bi-heart-fill text-[10px]" /> Favorites{favoriteIds.length ? " (" + favoriteIds.length + ")" : ""}
+                    </button>
+                    {compareIds.length >= 2 && (
+                      <button onClick={() => setCompareOpen(true)} className="flex items-center gap-1.5 text-[11px] text-[#77777D] transition hover:text-[#F5F5F7]">
+                        <i className="bi bi-columns-gap text-[10px]" /> Compare ({compareIds.length})
+                      </button>
+                    )}
                   </div>
-                  {compareIds.length > 0 && (
-                    <div className="mb-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
-                      <div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-mono uppercase tracking-wider text-[#8E8E93]">Project comparison</span><button onClick={() => setCompareIds([])} className="text-[11px] text-[#8E8E93] hover:text-white">Close</button></div>
-                      <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(" + compareIds.length + ", minmax(0, 1fr))" }}>
-                        {compareIds.map(id => { const p = projects.find(item => item.id === id); return p && <div key={id} className="min-w-0">{p.image ? <img src={p.image} alt={p.title} className="mb-2 aspect-[4/3] w-full rounded-lg object-cover bg-[#1C1C1E]" /> : <div className="mb-2 flex aspect-[4/3] items-center justify-center rounded-lg bg-[#1C1C1E] text-[10px] text-[#626269]">No preview</div>}<p className="truncate text-[11px] text-[#F5F5F7]">{p.title}</p><p className="mt-0.5 text-[10px] text-[#8E8E93]">{p.year || "Year not set"}</p><button onClick={() => setCompareIds(ids => ids.filter(item => item !== id))} className="mt-1 text-[10px] text-[#8E8E93] hover:text-white">Remove</button></div>; })}
-                      </div>
-                    </div>
-                  )}
                   {searchOpen && (
                     <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
                       <i className="bi bi-search text-[11px] text-[#636368]" aria-hidden="true" />
@@ -636,6 +634,44 @@ export default function Home() {
           >
             <i className="bi bi-arrow-up text-sm" aria-hidden="true" />
           </motion.button>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {compareOpen && (
+          <motion.div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 px-4 py-8 backdrop-blur-sm"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onMouseDown={event => { if (event.target === event.currentTarget) setCompareOpen(false); }}
+          >
+            <motion.div
+              role="dialog" aria-modal="true" aria-label="Project comparison"
+              initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+              className="w-full max-w-3xl rounded-xl border border-white/[0.1] bg-[#101012] p-4 shadow-2xl shadow-black/50 sm:p-5"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <p className="text-xs font-medium text-[#F5F5F7]">Compare projects</p>
+                <button onClick={() => setCompareOpen(false)} aria-label="Close comparison" className="flex h-7 w-7 items-center justify-center rounded-md text-[#77777D] transition hover:bg-white/[0.07] hover:text-white"><i className="bi bi-x-lg text-xs" /></button>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {compareIds.map(id => {
+                  const project = projects.find(item => item.id === id);
+                  if (!project) return null;
+                  return (
+                    <div key={id} className="min-w-0">
+                      <div className="mb-2 aspect-[5/4] overflow-hidden rounded-lg bg-[#1C1C1E]">
+                        {project.image ? <img src={project.image} alt={project.title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-[#636368]">No preview</div>}
+                      </div>
+                      <p className="truncate text-xs text-[#F5F5F7]">{project.title}</p>
+                      <p className="mt-1 text-[10px] text-[#77777D]">{project.year || "Year not set"}</p>
+                      <button onClick={() => { setCompareIds(ids => ids.filter(item => item !== id)); if (compareIds.length <= 2) setCompareOpen(false); }} className="mt-2 text-[10px] text-[#77777D] transition hover:text-white">Remove</button>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
 
