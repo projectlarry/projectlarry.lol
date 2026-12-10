@@ -23,8 +23,21 @@ const keyBytes = (value) => {
 const registration = () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
 
 const call = async (body) => {
-  const { error } = await supabase.functions.invoke('commission-notifications', { body });
-  if (error) throw error;
+  const { data, error } = await supabase.functions.invoke('commission-notifications', { body });
+  if (error) {
+    let message = error.message || 'The notification request failed.';
+    try {
+      const response = error.context;
+      const payload = response && typeof response.clone === 'function'
+        ? await response.clone().json()
+        : null;
+      if (payload?.error) message = payload.error;
+    } catch {
+      // Keep the original Supabase error when the response has no JSON body.
+    }
+    throw new Error(message);
+  }
+  return data;
 };
 
 // Already subscribed in this browser? Doesn't register anything or ask for permission.
