@@ -142,7 +142,7 @@ const SHORTCUTS = {
 };
 
 const Kbd = ({ children }) => (
-  <kbd className="font-sans text-xs font-semibold leading-none text-white">
+  <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-white/10 bg-white/[0.07] px-1.5 text-[11px] font-semibold leading-none text-white shadow-[0_1px_0_rgba(255,255,255,0.08)]">
     {children}
   </kbd>
 );
@@ -161,7 +161,7 @@ function KeyHints({ video, browse, box }) {
       clearTimeout(hideTimer);
       hideTimer = setTimeout(() => setShow(false), 3000);
     };
-    const first = setTimeout(ping, 550); // wait for the open morph
+    const first = setTimeout(ping, 550);
     window.addEventListener('mousemove', ping);
     return () => {
       clearTimeout(first);
@@ -183,18 +183,24 @@ function KeyHints({ video, browse, box }) {
           exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.3, ease: EASE }}
           style={box}
-          className="pointer-events-none absolute z-20 flex justify-center"
+          className="pointer-events-none absolute z-20 flex justify-center px-2"
         >
-          <div className="flex items-center gap-1 whitespace-nowrap rounded-xl bg-[#1C1C1E] px-2 py-1.5 text-xs font-medium text-[#F5F5F7] shadow-xl shadow-black/60">
-            {items.map(([keys, label]) => (
-              <span key={label} className="flex h-7 items-center gap-2 rounded-lg px-2">
-                <span className="flex items-center gap-1">
-                  {keys.map((k) => (
-                    <Kbd key={k}>{k}</Kbd>
-                  ))}
+          <div
+            aria-label="Keyboard shortcuts"
+            className="flex max-w-full items-center justify-center gap-1 overflow-hidden rounded-xl border border-white/[0.06] bg-[#1C1C1E] px-1.5 py-1.5 text-xs font-medium text-[#F5F5F7] shadow-xl shadow-black/60"
+          >
+            {items.map(([keys, label], i) => (
+              <div key={label} className="flex min-w-0 items-center">
+                {i > 0 && <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-white/10" />}
+                <span className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5">
+                  <span className="flex items-center gap-1">
+                    {keys.map((k) => (
+                      <Kbd key={k}>{k}</Kbd>
+                    ))}
+                  </span>
+                  <span className="text-[11px] text-white/80">{label}</span>
                 </span>
-                <span>{label}</span>
-              </span>
+              </div>
             ))}
           </div>
         </motion.div>
