@@ -65,16 +65,17 @@ export async function turnOffAlert() {
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
 
-  // Remove the server-side subscription first. Once that succeeds, the user is
-  // opted out even if the browser refuses local cleanup for this subscription.
-  await call({ action: 'unsubscribe', endpoint: sub.endpoint });
+  // Unsubscribe in the browser first. This is the actual opt-out action and
+  // must not be blocked by a failed cleanup request to our database.
+  const removed = await sub.unsubscribe();
+  if (!removed) throw new Error('Your browser could not turn off this notification subscription.');
 
+  // The browser push service invalidates the endpoint. If database cleanup
+  // fails, the next notification attempt will prune the expired endpoint.
   try {
-    await sub.unsubscribe();
+    await call({ action: 'unsubscribe', endpoint: sub.endpoint });
   } catch (error) {
-    // The endpoint is already removed from our database, so don't report the
-    // opt-out as failed just because browser-side cleanup was rejected.
-    console.warn('Could not clear the local push subscription:', error);
+    console.warn('Could not remove the expired push endpoint from the server:', error);
   }
 }
 
