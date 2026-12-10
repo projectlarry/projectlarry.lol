@@ -281,6 +281,7 @@ export default function Home() {
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (e.key === 'Escape' && searchOpen) closeSearch();
+      else if (e.key === 'Escape' && compareMode) { setCompareMode(false); if (compareIds.length < 2) setCompareIds([]); }
       else if (e.key === '/') {
         e.preventDefault();
         setSearchOpen(true);
@@ -292,7 +293,7 @@ export default function Home() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tab, lightbox, entered, searchOpen]);
+  }, [tab, lightbox, entered, searchOpen, compareMode, compareIds.length]);
 
   useEffect(() => {
     const page = pageRef.current;
@@ -568,7 +569,7 @@ export default function Home() {
                     <span className="text-[#38383D]">·</span>
                     {compareMode ? (
                       <>
-                        <span className="text-[11px] text-[#77777D]">{compareIds.length}/3 selected</span>
+                        <span className="text-[11px] text-[#77777D]">{compareIds.length === 3 ? "3 of 3 selected" : `Select ${2 - compareIds.length} more · ${compareIds.length}/3`}</span>
                         {compareIds.length >= 2 && <button type="button" onClick={() => setCompareMode(false)} className="text-[11px] text-[#F5F5F7] hover:text-white">Done</button>}
                         <button type="button" onClick={() => { setCompareMode(false); setCompareIds([]); }} className="ml-auto text-[11px] text-[#77777D] transition hover:text-white">Cancel</button>
                       </>
