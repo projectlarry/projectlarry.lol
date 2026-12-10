@@ -100,6 +100,8 @@ Deno.serve(async (req) => {
 
       let sent = 0;
       const expired: number[] = [];
+      // First push-service rejection, so the Manage page can say why a send failed.
+      let firstError = '';
       const list = subs || [];
       for (let i = 0; i < list.length; i += BATCH) {
         await Promise.all(
@@ -110,14 +112,18 @@ Deno.serve(async (req) => {
               await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
               sent += 1;
             } catch (err) {
-              const code = (err as { statusCode?: number }).statusCode;
-              if (code === 404 || code === 410) expired.push(s.id);
+              const e = err as { statusCode?: number; body?: string; message?: string };
+              if (e.statusCode === 404 || e.statusCode === 410) expired.push(s.id);
+              else {
+                console.error('push send failed:', e.statusCode, e.body || e.message);
+                firstError ||= `${e.statusCode ?? ''} ${(e.body || e.message || '').slice(0, 200)}`.trim();
+              }
             }
           })
         );
       }
       if (expired.length) await db.from('push_subscriptions').delete().in('id', expired);
-      return json({ ok: true, sent, removed: expired.length });
+      return json({ ok: true, total: list.length, sent, removed: expired.length, ...(firstError ? { error: firstError } : {}) });
     }
 
     return json({ error: 'Unknown action.' }, 400);
