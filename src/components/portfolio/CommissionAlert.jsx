@@ -54,7 +54,8 @@ export default function CommissionAlert() {
       }
     } catch (error) {
       console.error('Commission notification toggle failed:', error);
-      window.alert(error?.message || "That didn't work. Your notification subscription couldn't be saved. Try again in a moment.");
+      // Full details stay in the console above; visitors get a plain message instead of a raw server error.
+      window.alert("That didn't work. Your notification subscription couldn't be saved. Try again in a moment.");
     } finally {
       setBusy(false);
     }

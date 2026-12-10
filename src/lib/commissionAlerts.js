@@ -56,7 +56,14 @@ export async function turnOnAlert() {
   const sub =
     (await reg.pushManager.getSubscription()) ||
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_KEY) }));
-  await call({ action: 'subscribe', subscription: sub.toJSON() });
+  try {
+    await call({ action: 'subscribe', subscription: sub.toJSON() });
+  } catch (error) {
+    // The server never saved it, so undo the browser side too. Otherwise the bell would show
+    // "on" after a reload while no notification could ever arrive.
+    await sub.unsubscribe().catch(() => {});
+    throw error;
+  }
   return 'on';
 }
 
