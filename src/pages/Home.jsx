@@ -592,7 +592,7 @@ export default function Home() {
                     )}
                   </div>
                   {compareMode && (
-                    <p className="mb-2 px-1 text-[10px] text-[#636368]">Select 2 or 3 projects from the list to compare their previews.</p>
+                    <p className="mb-2 px-1 text-[10px] text-[#636368]">Select two projects from the list. The comparison opens in a focused full-screen view.</p>
                   )}
                   {searchOpen && (
                     <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
@@ -633,7 +633,7 @@ export default function Home() {
                           : q ? `No projects match “${query.trim()}”.` : "No saved favorites are available in this list."}
                       </p>
                     )}
-                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} favoriteIds={favoriteIds} compareIds={compareIds} compareMode={compareMode} onFavorite={toggleFavorite} onCompare={toggleCompare} />
+                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} compareIds={compareIds} compareMode={compareMode} onCompare={toggleCompare} />
                   </ScrollArea>
                   {updated && <p className="mt-2 px-3 text-[11px] text-[#636368] md:hidden">Updated {updated}</p>}
                   {compareMode && compareIds.length < 2 && (
