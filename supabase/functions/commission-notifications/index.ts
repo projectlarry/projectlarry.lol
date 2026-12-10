@@ -102,6 +102,18 @@ Deno.serve(async (req) => {
 
     return json({ error: 'Unknown action.' }, 400);
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error.' }, 500);
+    console.error('commission-notifications error:', err);
+    const detail = err && typeof err === 'object'
+      ? (err as { message?: string; details?: string; hint?: string; code?: string })
+      : null;
+    const message = err instanceof Error
+      ? err.message
+      : detail?.message || (typeof err === 'string' ? err : 'Unexpected error.');
+    return json({
+      error: message,
+      ...(detail?.code ? { code: detail.code } : {}),
+      ...(detail?.details ? { details: detail.details } : {}),
+      ...(detail?.hint ? { hint: detail.hint } : {}),
+    }, 500);
   }
 });
