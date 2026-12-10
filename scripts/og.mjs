@@ -112,14 +112,16 @@ async function main() {
   }
 
   const animatedRaw = Buffer.concat(rawFrames);
-  await sharp(animatedRaw, {
+  const rawInput = {
     raw: {
       width: W,
       height: H * FRAMES,
       channels: 4,
       pageHeight: H,
     },
-  })
+  };
+
+  await sharp(animatedRaw, rawInput)
     .gif({
       loop: 0,
       delay: Array(FRAMES).fill(FRAME_DELAY),
@@ -130,11 +132,25 @@ async function main() {
     })
     .toFile(path.join(ROOT, 'public/og.gif'));
 
-  const metadata = await sharp(path.join(ROOT, 'public/og.gif'), { animated: true }).metadata();
-  if (metadata.format !== 'gif' || metadata.pages < 2) {
+  await sharp(animatedRaw, rawInput)
+    .webp({
+      loop: 0,
+      delay: Array(FRAMES).fill(FRAME_DELAY),
+      quality: 88,
+      effort: 5,
+      smartSubsample: true,
+    })
+    .toFile(path.join(ROOT, 'public/og.webp'));
+
+  const gifMeta = await sharp(path.join(ROOT, 'public/og.gif'), { animated: true }).metadata();
+  const webpMeta = await sharp(path.join(ROOT, 'public/og.webp'), { animated: true }).metadata();
+  if (gifMeta.format !== 'gif' || gifMeta.pages < 2) {
     throw new Error('GIF verification failed: expected multiple animation frames.');
   }
-  console.log('[og] generated 1200x630 PNG and animated GIF (' + metadata.pages + ' frames).');
+  if (webpMeta.format !== 'webp' || webpMeta.pages < 2) {
+    throw new Error('Animated WebP verification failed: expected multiple animation frames.');
+  }
+  console.log('[og] generated 1200x630 PNG, ' + gifMeta.pages + '-frame GIF, and ' + webpMeta.pages + '-frame animated WebP.');
 }
 
 main().catch((error) => {
