@@ -1,137 +1,142 @@
-// Builds public/og.png (the Discord / Twitter link preview) from your showcase images.
-// Runs before every build, so the preview updates on its own when you add projects.
-// Uses the projects from Supabase when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are set,
-// otherwise the images in src/assets. If anything fails, the existing og.png is kept.
+// Builds the social preview from the first real portfolio showcase image.
+// The PNG is the static fallback; the GIF adds a very subtle zoom loop for platforms
+// that animate Open Graph GIF images.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, 'public/og.png');
+const GIF_OUT = path.join(ROOT, 'public/og.gif');
 const W = 1200;
 const H = 630;
 const BG = '#0A0A0B';
-
-// Wall of cards, tilted. Big enough to read at Discord's small embed size.
-const CARD_W = 470;
-const CARD_H = Math.round((CARD_W * 9) / 16);
-const GAP = 22;
-const RADIUS = 20;
-const ROWS = 3;
-const COLS = 4;
-const TILT = -7; // degrees
+const SHOT_X = 315;
+const SHOT_Y = 105;
+const SHOT_W = 835;
+const SHOT_H = 420;
+const FRAMES = 12;
+const FRAME_DELAY = 240;
 
 const env = { ...process.env };
 try {
-  const text = await fs.readFile(path.join(ROOT, '.env'), 'utf8');
-  for (const line of text.split('\n')) {
-    const m = line.match(/^\s*([\w.]+)\s*=\s*(.*)\s*$/);
-    if (m && !env[m[1]]) env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+  const dotenv = await fs.readFile(path.join(ROOT, '.env'), 'utf8');
+  for (const line of dotenv.split('\n')) {
+    const match = line.match(/^\s*([\w.]+)\s*=\s*(.*)\s*$/);
+    if (match && !env[match[1]]) env[match[1]] = match[2].replace(/^['"]|['"]$/g, '');
   }
 } catch {}
 
 async function fetchBuffer(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  return Buffer.from(await res.arrayBuffer());
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(response.status + ' ' + url);
+  return Buffer.from(await response.arrayBuffer());
 }
 
-async function loadSources() {
+async function loadShowcase() {
   const url = env.VITE_SUPABASE_URL;
   const key = env.VITE_SUPABASE_ANON_KEY;
+
   if (url && key) {
     try {
-      const res = await fetch(`${url}/rest/v1/projects?select=id,image,position&order=position`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` },
-        signal: AbortSignal.timeout(15000),
-      });
-      const rows = await res.json();
-      const urls = rows.map((r) => r.image).filter((u) => u && /^https?:/.test(u));
-      if (urls.length) return urls.slice(0, COLS * ROWS).map((u) => () => fetchBuffer(u));
-    } catch (e) {
-      console.warn('[og] Supabase load failed, using local assets:', e.message);
+      const response = await fetch(
+        url + '/rest/v1/projects?select=image,position&order=position',
+        {
+          headers: { apikey: key, Authorization: 'Bearer ' + key },
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+      if (!response.ok) throw new Error('Supabase returned ' + response.status);
+      const rows = await response.json();
+      const firstImage = rows.find((row) => row.image && /^https?:/i.test(row.image));
+      if (firstImage) return await fetchBuffer(firstImage.image);
+    } catch (error) {
+      console.warn('[og] Supabase image unavailable; trying local showcase:', error.message);
     }
   }
-  const dir = path.join(ROOT, 'src/assets');
-  const files = (await fs.readdir(dir)).filter((f) => /\.(png|jpe?g|webp)$/i.test(f));
-  return files.map((f) => () => fs.readFile(path.join(dir, f)));
+
+  return fs.readFile(path.join(ROOT, 'src/assets/bad-piggies-inspired-ui.webp'));
 }
 
-const roundMask = Buffer.from(
-  `<svg width="${CARD_W}" height="${CARD_H}"><rect width="${CARD_W}" height="${CARD_H}" rx="${RADIUS}" fill="#fff"/></svg>`
-);
+function svgOverlay() {
+  return Buffer.from(
+    '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">' +
+      '<text x="70" y="278" fill="#F5F5F7" font-family="Arial, Helvetica, sans-serif" font-size="45" font-weight="700" letter-spacing="-1.5">project larry.</text>' +
+      '<text x="72" y="324" fill="#929297" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="400">Roblox UI Designer</text>' +
+      '<line x1="72" y1="365" x2="258" y2="365" stroke="#FFFFFF" stroke-opacity="0.18"/>' +
+      '<text x="72" y="395" fill="#77777D" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="600" letter-spacing="2.2">SELECTED WORK</text>' +
+    '</svg>'
+  );
+}
 
-async function makeCard(buf) {
-  const img = await sharp(buf).resize(CARD_W, CARD_H, { fit: 'cover', position: 'centre' }).png().toBuffer();
-  return sharp(img).composite([{ input: roundMask, blend: 'dest-in' }]).png().toBuffer();
+async function makeShowcase(source, scale) {
+  const scaledWidth = Math.round(SHOT_W * scale);
+  const scaledHeight = Math.round(SHOT_H * scale);
+  const resized = await sharp(source)
+    .resize(scaledWidth, scaledHeight, { fit: 'cover', position: 'centre' })
+    .extract({
+      left: Math.max(0, Math.floor((scaledWidth - SHOT_W) / 2)),
+      top: Math.max(0, Math.floor((scaledHeight - SHOT_H) / 2)),
+      width: SHOT_W,
+      height: SHOT_H,
+    })
+    .png()
+    .toBuffer();
+
+  const mask = Buffer.from(
+    '<svg width="' + SHOT_W + '" height="' + SHOT_H + '"><rect width="' + SHOT_W + '" height="' + SHOT_H + '" rx="18" fill="#fff"/></svg>'
+  );
+  return sharp(resized)
+    .composite([{ input: mask, blend: 'dest-in' }])
+    .png()
+    .toBuffer();
+}
+
+async function renderFrame(source, scale) {
+  const shot = await makeShowcase(source, scale);
+  const border = Buffer.from(
+    '<svg width="' + W + '" height="' + H + '"><rect x="' + SHOT_X + '" y="' + SHOT_Y + '" width="' + SHOT_W + '" height="' + SHOT_H + '" rx="18" fill="none" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="2"/></svg>'
+  );
+  return sharp({ create: { width: W, height: H, channels: 4, background: BG } })
+    .composite([
+      { input: svgOverlay(), left: 0, top: 0 },
+      { input: shot, left: SHOT_X, top: SHOT_Y },
+      { input: border, left: 0, top: 0 },
+    ])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
 }
 
 async function main() {
-  const loaders = await loadSources();
-  const cards = [];
-  for (const load of loaders) {
-    try {
-      cards.push(await makeCard(await load()));
-    } catch (e) {
-      console.warn('[og] skipped an image:', e.message);
+  const source = await loadShowcase();
+  const still = await renderFrame(source, 1);
+  await fs.mkdir(path.dirname(OUT), { recursive: true });
+  await fs.writeFile(OUT, still);
+  console.log('[og] wrote public/og.png from the first real showcase image');
+
+  try {
+    const frames = [];
+    for (let index = 0; index < FRAMES; index++) {
+      const progress = index / (FRAMES - 1);
+      const zoom = 1 + 0.025 * (1 - Math.abs(progress * 2 - 1));
+      frames.push(await renderFrame(source, zoom));
     }
+
+    await sharp(frames, { join: { animated: true } })
+      .gif({
+        loop: 0,
+        delay: Array(FRAMES).fill(FRAME_DELAY),
+        colours: 128,
+        effort: 7,
+        dither: 0.5,
+      })
+      .toFile(GIF_OUT);
+    console.log('[og] wrote public/og.gif with a subtle, looping showcase zoom');
+  } catch (error) {
+    console.warn('[og] GIF generation failed; the static PNG is still available:', error.message);
   }
-  if (!cards.length) throw new Error('no images');
-
-  // Lay the wall out flat, every other row shifted half a card, then tilt it.
-  const wallW = COLS * CARD_W + (COLS - 1) * GAP + CARD_W / 2 + GAP;
-  const wallH = ROWS * CARD_H + (ROWS - 1) * GAP;
-  const layers = [];
-  // Middle row gets the first projects (the ones you put on top), then the top row, then the bottom.
-  let i = 0;
-  for (const r of [1, 0, 2]) {
-    for (let c = 0; c < COLS; c++) {
-      const left = Math.round(c * (CARD_W + GAP) + (r % 2 ? 0 : (CARD_W + GAP) / 2));
-      const top = r * (CARD_H + GAP);
-      layers.push({ input: cards[i++ % cards.length], left, top });
-    }
-  }
-  const wall = await sharp({ create: { width: Math.round(wallW), height: wallH, channels: 4, background: '#00000000' } })
-    .composite(layers)
-    .png()
-    .toBuffer();
-  const rotated = await sharp(wall).rotate(TILT, { background: '#00000000' }).png().toBuffer();
-  const rm = await sharp(rotated).metadata();
-  const tilted = await sharp(rotated)
-    .extract({ left: Math.round((rm.width - W) / 2), top: Math.round((rm.height - H) / 2), width: W, height: H })
-    .png()
-    .toBuffer();
-
-  // Soft edge fade + vignette so the wall melts into the background, and a brand chip.
-  const overlay = Buffer.from(`
-<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <radialGradient id="v" cx="50%" cy="50%" r="75%">
-      <stop offset="55%" stop-color="${BG}" stop-opacity="0"/>
-      <stop offset="100%" stop-color="${BG}" stop-opacity="0.85"/>
-    </radialGradient>
-    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="60%" stop-color="${BG}" stop-opacity="0"/>
-      <stop offset="100%" stop-color="${BG}" stop-opacity="0.9"/>
-    </linearGradient>
-  </defs>
-  <rect width="${W}" height="${H}" fill="url(#v)"/>
-  <rect width="${W}" height="${H}" fill="url(#b)"/>
-  <g transform="translate(40 ${H - 40 - 56})">
-    <rect width="396" height="56" rx="28" fill="${BG}" fill-opacity="0.82" stroke="#ffffff" stroke-opacity="0.14"/>
-    <text x="28" y="36" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="700" fill="#F5F5F7">project larry.</text>
-    <text x="208" y="36" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="500" fill="#F5F5F7" fill-opacity="0.55">Roblox UI Design</text>
-  </g>
-</svg>`);
-
-  await sharp({ create: { width: W, height: H, channels: 4, background: BG } })
-    .composite([
-      { input: tilted, left: 0, top: 0 },
-      { input: overlay, left: 0, top: 0 },
-    ])
-    .png({ compressionLevel: 9, palette: false })
-    .toFile(OUT);
-  console.log(`[og] wrote public/og.png from ${cards.length} image(s)`);
 }
 
-main().catch((e) => console.warn('[og] kept the existing og.png:', e.message));
+main().catch((error) => {
+  console.warn('[og] preview generation failed:', error.message);
+});
