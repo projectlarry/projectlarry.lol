@@ -122,7 +122,7 @@ export default function ProjectStack({ projects, activeId, onSelect, onOpen }) {
                   </div>
                 )}
                 {isActive && (p.image || p.video) && (
-                  <div className="pointer-events-none absolute bottom-2 right-2 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100">
+                  <div className="pointer-events-none absolute bottom-2 right-2 z-10 flex items-center gap-1.5 rounded-xl bg-[#1C1C1E] px-3 py-2 text-xs font-medium text-[#F5F5F7] opacity-0 shadow-xl shadow-black/60 transition-opacity duration-200 group-hover:opacity-100">
                     <i className="bi bi-arrows-angle-expand text-[10px]" aria-hidden="true" />
                     <span>Click to expand</span>
                   </div>
