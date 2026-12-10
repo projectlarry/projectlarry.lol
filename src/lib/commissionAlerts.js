@@ -40,6 +40,39 @@ const call = async (body) => {
   return data;
 };
 
+// The server's public key. Subscriptions must use the key that matches the server's private key, or
+// push services reject every notification. Falls back to the build key for an older function deploy.
+let serverKey;
+const publicKey = async () => {
+  if (serverKey) return serverKey;
+  try {
+    serverKey = (await call({ action: 'config' }))?.publicKey || VAPID_KEY;
+  } catch (error) {
+    if (!/unknown action/i.test(error.message)) throw error;
+    serverKey = VAPID_KEY;
+  }
+  return serverKey;
+};
+
+const keyOf = (sub) => {
+  const raw = sub?.options?.applicationServerKey;
+  if (!raw) return null;
+  return btoa(String.fromCharCode(...new Uint8Array(raw))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+
+// A subscription made with the right key, replacing one made with an old or different key.
+const currentSubscription = async (reg, create) => {
+  const key = (await publicKey()).replace(/=+$/, '');
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && keyOf(sub) && keyOf(sub) !== key) {
+    await sub.unsubscribe().catch(() => {});
+    sub = null;
+    create = true;
+  }
+  if (!sub && create) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  return sub;
+};
+
 // Already subscribed in this browser? Doesn't register anything or ask for permission.
 export async function hasAlert() {
   if (!alertsAvailable() || Notification.permission !== 'granted') return false;
@@ -53,9 +86,7 @@ export async function turnOnAlert() {
   if (permission !== 'granted') return 'blocked';
   const reg = await registration();
   await navigator.serviceWorker.ready;
-  const sub =
-    (await reg.pushManager.getSubscription()) ||
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_KEY) }));
+  const sub = await currentSubscription(reg, true);
   try {
     await call({ action: 'subscribe', subscription: sub.toJSON() });
   } catch (error) {
@@ -65,6 +96,15 @@ export async function turnOnAlert() {
     throw error;
   }
   return 'on';
+}
+
+// On page load for a browser that already has the bell on: fix a subscription made with the wrong key
+// and save it again, in case the server dropped it. Quiet: nothing to show if it fails.
+export async function syncAlert() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg || !(await reg.pushManager.getSubscription())) return;
+  const sub = await currentSubscription(reg, false);
+  if (sub) await call({ action: 'subscribe', subscription: sub.toJSON() });
 }
 
 export async function turnOffAlert() {
@@ -87,4 +127,4 @@ export async function turnOffAlert() {
 }
 
 // Manage page: tell everyone who asked, after slots go from full (or hidden) to open.
-export const sendCommissionAlert = () => call({ action: 'notify' });
+export const sendCommissionAlert = (test = false) => call({ action: 'notify', ...(test ? { test: true } : {}) });
