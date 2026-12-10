@@ -24,6 +24,12 @@ import { lastUpdated } from '@/lib/updated';
 import AvailabilityNotifications from '@/components/portfolio/AvailabilityNotifications';
 
 function ProjectComparisonView({ projects, onClose, onRemove, onOpen }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, []);
+
   return (
     <motion.div
       role="dialog"
