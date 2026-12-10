@@ -51,8 +51,18 @@ export async function turnOffAlert() {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
+
+  // Remove the server-side subscription first. Once that succeeds, the user is
+  // opted out even if the browser refuses local cleanup for this subscription.
   await call({ action: 'unsubscribe', endpoint: sub.endpoint });
-  await sub.unsubscribe();
+
+  try {
+    await sub.unsubscribe();
+  } catch (error) {
+    // The endpoint is already removed from our database, so don't report the
+    // opt-out as failed just because browser-side cleanup was rejected.
+    console.warn('Could not clear the local push subscription:', error);
+  }
 }
 
 // Manage page: tell everyone who asked, after slots go from full (or hidden) to open.
