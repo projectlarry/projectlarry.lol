@@ -3,6 +3,9 @@ import { Reorder, useDragControls } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { defaultProjects, defaultContent } from '@/data/defaults';
 import { newTimeLeft } from '@/lib/newTag';
+import { alertsConfigured, sendCommissionAlert } from '@/lib/commissionAlerts';
+
+const slotsOpen = (c) => Number(c?.slots_total) > 0 && Number(c?.slots_open) > 0;
 
 const inputClass = "w-full rounded-xl border border-white/[0.09] bg-[#111113] px-4 py-3 text-sm text-[#F5F5F7] placeholder:text-[#626269] outline-none transition focus:border-white/30";
 const labelClass = "mb-2 block text-xs font-medium text-[#8E8E93]";
@@ -341,6 +344,15 @@ export default function Manage() {
     else {
       setContent(updated);
       setMessage('Website settings saved.');
+      // Slots just opened up: notify visitors who turned on the bell.
+      if (alertsConfigured && !slotsOpen(content) && slotsOpen(updated)) {
+        try {
+          await sendCommissionAlert();
+          setMessage('Website settings saved. Commission notifications sent.');
+        } catch (notifyError) {
+          setMessage(`Website settings saved, but notifications couldn't be sent: ${notifyError.message}`);
+        }
+      }
     }
     } catch (error) {
       setMessage(error.message || 'Audio upload failed.');

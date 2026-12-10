@@ -1,0 +1,107 @@
+// Commission notifications. Deploy with:
+//   supabase functions deploy commission-notifications --no-verify-jwt
+// (visitors call it without signing in; "notify" checks for a signed-in Manage user itself)
+import webpush from 'npm:web-push@3.6.7';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const cors = {
+  'Access-Control-Allow-Origin': Deno.env.get('SITE_ORIGIN') || '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+const isPushUrl = (value: unknown) => {
+  try {
+    return typeof value === 'string' && value.length < 1000 && new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
+  const url = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const publicKey = Deno.env.get('VAPID_PUBLIC_KEY');
+  const privateKey = Deno.env.get('VAPID_PRIVATE_KEY');
+  if (!url || !serviceKey || !anonKey || !publicKey || !privateKey) {
+    return json({ error: 'Push notifications are not set up yet.' }, 503);
+  }
+
+  try {
+    const db = createClient(url, serviceKey);
+    const { action, subscription, endpoint } = await req.json();
+
+    if (action === 'subscribe') {
+      const keys = subscription?.keys;
+      if (!isPushUrl(subscription?.endpoint) || typeof keys?.p256dh !== 'string' || typeof keys?.auth !== 'string') {
+        return json({ error: 'Invalid subscription.' }, 400);
+      }
+      const { error } = await db
+        .from('push_subscriptions')
+        .upsert({ endpoint: subscription.endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: 'endpoint' });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === 'unsubscribe') {
+      if (!isPushUrl(endpoint)) return json({ error: 'Invalid subscription.' }, 400);
+      const { error } = await db.from('push_subscriptions').delete().eq('endpoint', endpoint);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (action === 'notify') {
+      const auth = createClient(url, anonKey, {
+        global: { headers: { Authorization: req.headers.get('Authorization') || '' } },
+      });
+      const { data: user } = await auth.auth.getUser();
+      if (!user?.user) return json({ error: 'Unauthorized' }, 401);
+
+      // Everything in the message comes from the settings saved on the Manage page.
+      const { data: row, error: contentError } = await db.from('site_content').select('data').eq('id', 1).maybeSingle();
+      if (contentError) throw contentError;
+      const content = row?.data || {};
+      const open = Number(content.slots_open);
+      const total = Number(content.slots_total);
+      if (!(total > 0 && open > 0)) return json({ ok: true, sent: 0, skipped: 'Slots are not open.' });
+
+      const site = Deno.env.get('SITE_ORIGIN') || '/';
+      const payload = JSON.stringify({
+        title: content.site_name || 'Commissions are open',
+        body: `${open} of ${total} commission slots open`,
+        icon: content.site_icon || undefined,
+        url: site,
+      });
+
+      webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') || Deno.env.get('SITE_ORIGIN') || 'https://projectlarry.lol', publicKey, privateKey);
+      const { data: subs, error } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth');
+      if (error) throw error;
+
+      let sent = 0;
+      const expired: number[] = [];
+      await Promise.all(
+        (subs || []).map(async (s) => {
+          try {
+            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
+            sent += 1;
+          } catch (err) {
+            const code = (err as { statusCode?: number }).statusCode;
+            if (code === 404 || code === 410) expired.push(s.id);
+          }
+        })
+      );
+      if (expired.length) await db.from('push_subscriptions').delete().in('id', expired);
+      return json({ ok: true, sent, removed: expired.length });
+    }
+
+    return json({ error: 'Unknown action.' }, 400);
+  } catch (err) {
+    return json({ error: err instanceof Error ? err.message : 'Unexpected error.' }, 500);
+  }
+});

@@ -206,7 +206,7 @@ function KeyHints({ video, browse, box }) {
 const ARROW =
   'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70';
 
-export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared, playing, onPlayingChange, ...media }) {
+export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared, onFavorite, favorited, playing, onPlayingChange, ...media }) {
   const touchStart = useRef(null);
   const [box, setBox] = useState(null);
 
@@ -276,6 +276,11 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
         {onShare && (
           <button onClick={onShare} className={tool} aria-label={shared ? 'Link copied' : 'Copy link to this project'} data-tip={shared ? 'Link copied' : 'Share'} data-tip-text="Copies a link that opens this project.">
             <i className={`bi ${shared ? 'bi-check2' : 'bi-share'} text-sm`} aria-hidden="true" />
+          </button>
+        )}
+        {onFavorite && (
+          <button onClick={onFavorite} className={tool} aria-pressed={favorited} aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'} data-tip={favorited ? 'Favorited' : 'Favorite'} data-tip-text={favorited ? 'Click again to remove it from your favorites.' : 'Saves it to your favorites on the Work tab.'}>
+            <i className={`bi ${favorited ? 'bi-heart-fill' : 'bi-heart'} text-sm`} aria-hidden="true" />
           </button>
         )}
       </div>
