@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
-// Favorited project ids, kept in this browser only.
+// Favorited project ids, kept in this browser only. Shared by the page and the right-click menu.
 const KEY = 'favorites';
 
 const read = () => {
@@ -12,27 +12,37 @@ const read = () => {
   }
 };
 
-export function useFavorites() {
-  const [ids, setIds] = useState(read);
+let ids = read();
+const listeners = new Set();
+const emit = () => listeners.forEach((fn) => fn());
 
+const subscribe = (fn) => {
+  listeners.add(fn);
   // Stay in step with other open tabs.
-  useEffect(() => {
-    const onStorage = (e) => e.key === KEY && setIds(read());
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
-
-  const toggle = (id) => {
-    setIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // storage blocked: still works until the page is closed
-      }
-      return next;
-    });
+  const onStorage = (e) => {
+    if (e.key !== KEY) return;
+    ids = read();
+    emit();
   };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(fn);
+    window.removeEventListener('storage', onStorage);
+  };
+};
 
-  return [ids, toggle];
+export const isFavorite = (id) => ids.includes(id);
+
+export function toggleFavorite(id) {
+  ids = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+  try {
+    localStorage.setItem(KEY, JSON.stringify(ids));
+  } catch {
+    // storage blocked: still works until the page is closed
+  }
+  emit();
+}
+
+export function useFavorites() {
+  return [useSyncExternalStore(subscribe, () => ids), toggleFavorite];
 }

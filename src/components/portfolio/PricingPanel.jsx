@@ -7,18 +7,8 @@ const DEFAULT_METHODS = [
 
 const MAX_FRAMES = 50;
 
-function PriceRange({ low, high, unit }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="text-2xl font-semibold text-[#F5F5F7]">${low}</span>
-      <span className="text-sm text-[#8E8E93]">-</span>
-      <span className="text-2xl font-semibold text-[#F5F5F7]">${high}</span>
-      <span className="text-xs text-[#8E8E93] ml-1">{unit}</span>
-    </div>
-  );
-}
-
-const stepButton = 'flex h-6 w-6 items-center justify-center rounded-md text-[#8E8E93] transition-colors hover:bg-[#1C1C1E] hover:text-[#F5F5F7] disabled:pointer-events-none disabled:opacity-40';
+// Same buttons as the zoom controls, a size down.
+const stepButton = 'flex h-7 w-7 items-center justify-center rounded-lg text-[#F5F5F7] transition-colors hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent';
 
 export default function PricingPanel({ content }) {
   const min = content?.pricing_custom_min ?? 20;
@@ -34,50 +24,55 @@ export default function PricingPanel({ content }) {
         <p className="text-[10px] font-mono text-[#8E8E93] tracking-wider uppercase mb-2">
           Custom Frames
         </p>
-        <PriceRange low={min + imported} high={max + imported} unit="per frame" />
+        <div className="flex items-baseline gap-2">
+          <span className="text-2xl font-semibold text-[#F5F5F7]">${min + imported}</span>
+          <span className="text-sm text-[#8E8E93]">-</span>
+          <span className="text-2xl font-semibold text-[#F5F5F7]">${max + imported}</span>
+          <span className="text-xs text-[#8E8E93] ml-1">per frame</span>
+        </div>
         <p className="text-xs text-[#8E8E93] mt-1.5">
           Price depends on complexity and style.
         </p>
       </div>
 
-      {/* Quote estimate, uses the same per-frame prices as above */}
+      {/* Quote estimate: same per-frame prices as above, times the number of frames */}
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm text-[#F5F5F7]/75 transition-colors hover:text-[#F5F5F7] group-open:text-[#F5F5F7] [&::-webkit-details-marker]:hidden">
-          Estimate a quote
-          <i className="bi bi-plus shrink-0 text-base text-[#8E8E93] transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#8E8E93] transition-colors hover:text-[#F5F5F7] group-open:text-[#F5F5F7] [&::-webkit-details-marker]:hidden">
+          Quote Estimate
+          <i className="bi bi-plus text-xs leading-none transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
         </summary>
-        <div className="mt-2.5">
-          <div className="flex items-center justify-between gap-2.5 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
-            <span className="text-[#F5F5F7]/60" id="quote-frames-label">Frames</span>
-            <div className="flex items-center gap-1" role="group" aria-labelledby="quote-frames-label">
-              <button
-                type="button"
-                onClick={() => setFrames((n) => Math.max(1, n - 1))}
-                disabled={frames <= 1}
-                aria-label="Fewer frames"
-                className={stepButton}
-              >
-                <i className="bi bi-dash text-sm" aria-hidden="true" />
-              </button>
-              <span className="w-6 text-center tabular-nums text-[#F5F5F7]" aria-live="polite">{frames}</span>
-              <button
-                type="button"
-                onClick={() => setFrames((n) => Math.min(MAX_FRAMES, n + 1))}
-                disabled={frames >= MAX_FRAMES}
-                aria-label="More frames"
-                className={stepButton}
-              >
-                <i className="bi bi-plus text-sm" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-          <div className="mt-3">
-            <PriceRange low={(min + imported) * frames} high={(max + imported) * frames} unit="total" />
-            <p className="text-xs text-[#8E8E93] mt-1.5">
-              Estimate only. Message me on Discord for an exact quote.
-            </p>
+        <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-white/[0.04] py-1.5 pl-3 pr-1.5">
+          <p className="flex min-w-0 items-baseline gap-2" aria-live="polite">
+            <span className="text-sm font-semibold tabular-nums text-[#F5F5F7]">
+              ${(min + imported) * frames} - ${(max + imported) * frames}
+            </span>
+            <span className="truncate text-xs text-[#8E8E93]">for {frames} {frames === 1 ? 'frame' : 'frames'}</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setFrames((n) => Math.max(1, n - 1))}
+              disabled={frames <= 1}
+              aria-label="Fewer frames"
+              className={stepButton}
+            >
+              <i className="bi bi-dash-lg text-xs" aria-hidden="true" />
+            </button>
+            <span className="w-5 text-center text-xs tabular-nums text-[#F5F5F7]">{frames}</span>
+            <button
+              type="button"
+              onClick={() => setFrames((n) => Math.min(MAX_FRAMES, n + 1))}
+              disabled={frames >= MAX_FRAMES}
+              aria-label="More frames"
+              className={stepButton}
+            >
+              <i className="bi bi-plus-lg text-xs" aria-hidden="true" />
+            </button>
           </div>
         </div>
+        <p className="text-xs text-[#8E8E93] mt-1.5">
+          Estimate only. Message me on Discord for an exact quote.
+        </p>
       </details>
 
       {/* Payment Methods */}

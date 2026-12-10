@@ -21,6 +21,7 @@ export default function ProjectList({ intro, projects, featuredId, newTags, favo
             <div role="separator" className="mx-3 my-2 h-px bg-white/10" />
           )}
           <button
+            data-project-id={project.id}
             onMouseEnter={() => onSelect(project.id)}
             onClick={() => { onSelect(project.id); onOpen?.(project); }}
             style={introStyle(i)}
@@ -32,12 +33,12 @@ export default function ProjectList({ intro, projects, featuredId, newTags, favo
               {project.id === featuredId && (
                 <i className="bi bi-pin-angle-fill shrink-0 text-xs" data-tip="Featured" data-tip-text="Pinned to the top." aria-label="Featured" />
               )}
+              {favorites?.includes(project.id) && (
+                <i className="bi bi-heart-fill shrink-0 text-xs" data-tip="Favorite" data-tip-text="You saved this one." aria-label="Favorite" />
+              )}
               <span className="truncate">{project.title}</span>
               {newTimeLeft(newTags?.[project.id]) > 0 && (
                 <span className="shrink-0 rounded-full bg-[#F5F5F7] px-1.5 text-[10px] font-semibold leading-4 text-[#0A0A0B]">New</span>
-              )}
-              {favorites?.includes(project.id) && (
-                <i className="bi bi-heart-fill shrink-0 text-[11px]" data-tip="Favorite" data-tip-text="You saved this one." aria-label="Favorite" />
               )}
               {project.video && (
                 <i
