@@ -113,7 +113,7 @@ export default function ContextMenu() {
     <div className="fixed inset-0 z-[200]" onClick={() => setMenu(null)}>
       <div ref={card} role="menu" onClick={(e) => e.stopPropagation()} className="fixed w-52 rounded-xl bg-[#1C1C1E] p-1 text-xs font-medium text-[#F5F5F7] shadow-xl shadow-black/60">
         {menu.groups.map((group, i) => (
-          <div key={i} className={i ? 'pt-2' : ''}>
+          <div key={i} className={i ? 'mt-1 border-t border-white/10 pt-1' : ''}>
             {group.map(([icon, label, action, key]) => (
               <button key={label} role="menuitem" onClick={() => run(action)} className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-white/10">
                 <i className={`bi ${icon}`} aria-hidden="true" />
