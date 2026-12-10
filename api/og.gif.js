@@ -32,14 +32,16 @@ async function loadProjectImages() {
   });
   if (!response.ok) throw new Error('Supabase projects query failed: ' + response.status);
   const projects = await response.json();
-
-  const seen = new Set();
-  const images = projects.filter((project) => {
-    const src = project.image;
-    if (typeof src !== 'string' || !/^https?:\/\//i.test(src) || seen.has(src)) return false;
-    seen.add(src);
-    return true;
+  const contentResponse = await fetch(url + '/rest/v1/site_content?select=data&id=eq.1', {
+    headers: { apikey: key, Authorization: 'Bearer ' + key },
   });
+  const contentRows = contentResponse.ok ? await contentResponse.json() : [];
+  const hidden = new Set(contentRows[0]?.data?.hidden || []);
+  const images = projects.filter((project) =>
+    !hidden.has(project.id) &&
+    typeof project.image === 'string' &&
+    /^https?:\/\//i.test(project.image)
+  );
 
   if (!images.length) throw new Error('No projects with image URLs were found.');
   return Promise.all(images.map(async (project) => {
@@ -111,7 +113,7 @@ export default async function handler(req, res) {
     }).toBuffer();
 
     res.setHeader('Content-Type', 'image/gif');
-    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=30');
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=15');
     res.setHeader('X-Portfolio-Projects', String(images.length));
     res.status(200).send(gif);
   } catch (error) {
