@@ -80,7 +80,7 @@ export default function ZoomImage({ src, alt, closing }) {
   };
 
   const zoomed = view.s > 1.001;
-  const btn = 'flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-white transition-colors hover:bg-white/15 disabled:opacity-35 disabled:hover:bg-transparent';
+  const btn = 'flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[#F5F5F7] transition-colors hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent';
 
   return (
     <>
@@ -107,7 +107,7 @@ export default function ZoomImage({ src, alt, closing }) {
           }}
         />
       </div>
-      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/60 p-1 backdrop-blur-md">
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-xl bg-[#1C1C1E] p-1 shadow-xl shadow-black/60">
         <button onClick={() => zoom(1 / 1.5)} disabled={!zoomed} className={btn} aria-label="Zoom out" data-tip="Zoom out" data-tip-text="Or press the - key.">
           <i className="bi bi-dash-lg text-sm" aria-hidden="true" />
         </button>
