@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { newTimeLeft } from '@/lib/newTag';
 
-// Rows stay visually quiet until an action is needed. Comparison is an explicit selection mode.
+// Keep the project list focused on browsing and opening work.
 export default function ProjectList({
   intro,
   projects,
@@ -10,9 +10,7 @@ export default function ProjectList({
   activeId,
   onSelect,
   onOpen,
-  compareIds = [],
-  compareMode = false,
-  onCompare
+  
 }) {
   const introClass = intro === 'play' ? 'list-in' : intro === 'wait' ? 'opacity-0' : '';
   const introStyle = (i) => intro === 'play' ? { animationDelay: `${250 + Math.min(i, 14) * 55}ms` } : undefined;
@@ -21,7 +19,6 @@ export default function ProjectList({
     <div className="flex flex-col gap-0.5">
       {projects.map((project, i) => {
         const isActive = activeId === project.id;
-        const isCompared = compareIds.includes(project.id);
 
         return (
           <Fragment key={project.id}>
@@ -37,21 +34,14 @@ export default function ProjectList({
             <div
               onMouseEnter={() => onSelect(project.id)}
               style={introStyle(i)}
-              className={`${introClass} group flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition-colors duration-150 ${isActive ? 'bg-[#1C1C1E]' : 'hover:bg-[#2C2C2E]/70'} ${compareMode && isCompared ? 'ring-1 ring-inset ring-white/20' : ''}`}
+              className={`${introClass} flex items-center gap-1 rounded-lg px-1.5 py-1.5 transition-colors duration-150 ${isActive ? 'bg-[#1C1C1E]' : 'hover:bg-[#2C2C2E]/70'}`}
             >
-              {compareMode && (
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] transition-colors ${isCompared ? 'border-white bg-white text-[#0A0A0B]' : 'border-white/20 text-transparent'}`} aria-hidden="true">
-                  {isCompared && <i className="bi bi-check2" />}
-                </span>
-              )}
               <button
                 type="button"
                 onClick={() => {
                   onSelect(project.id);
-                  if (compareMode) onCompare?.(project.id);
-                  else onOpen?.(project);
+                  onOpen?.(project);
                 }}
-                aria-pressed={compareMode ? isCompared : undefined}
                 className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left"
               >
                 <span className={`flex min-w-0 items-center gap-2 text-sm leading-5 transition-colors ${isActive ? 'text-[#F5F5F7]' : 'text-[#F5F5F7]/50'}`}>
