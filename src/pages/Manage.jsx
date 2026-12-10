@@ -55,6 +55,8 @@ export default function Manage() {
   const [projects, setProjects] = useState([]);
   const [content, setContent] = useState(defaultContent);
   const [loading, setLoading] = useState(true);
+  // The settings form only shows once the saved settings have loaded, so it never saves the defaults over them.
+  const [contentLoaded, setContentLoaded] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [tab, setTab] = useState('projects');
@@ -93,7 +95,10 @@ export default function Manage() {
     else setProjects(p.data || []);
 
     if (c.error) setMessage(c.error.message);
-    else setContent({ ...defaultContent, ...(c.data?.data || {}) });
+    else {
+      setContent({ ...defaultContent, ...(c.data?.data || {}) });
+      setContentLoaded(true);
+    }
 
     const v = await supabase.from('project_views').select('project_id, views');
     setViewsReady(!v.error);
@@ -585,7 +590,11 @@ export default function Manage() {
           </>
         )}
 
-        {tab === 'settings' && (
+        {tab === 'settings' && !contentLoaded && (
+          <p className="py-10 text-center text-sm text-[#8E8E93]">{loading ? 'Loading settings...' : "Settings couldn't be loaded. Refresh the page to try again."}</p>
+        )}
+
+        {tab === 'settings' && contentLoaded && (
           <form onSubmit={saveContent} className={`${panelClass} space-y-5`}>
             <div>
               <h2 className="font-medium">Website settings</h2>

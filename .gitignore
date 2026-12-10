@@ -30,3 +30,6 @@ dist-ssr
 .env
 .vite
 .env.local
+
+# Supabase CLI cache
+supabase/.temp

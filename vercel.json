@@ -1,8 +1,13 @@
 {
+  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/manage",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:path+/assets/:file",
+      "destination": "/assets/:file"
     },
     {
       "source": "/((?!.*\\.).*)",

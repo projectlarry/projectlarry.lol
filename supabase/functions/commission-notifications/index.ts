@@ -12,13 +12,28 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+// Browsers only ever hand out endpoints on their own push services. Accepting anything else would let
+// someone fill the list with arbitrary URLs that "notify" would then POST to.
+const PUSH_HOSTS = [
+  /^fcm\.googleapis\.com$/, // Chrome, Opera, Samsung Internet
+  /^android\.googleapis\.com$/,
+  /^updates\.push\.services\.mozilla\.com$/, // Firefox
+  /(^|\.)push\.apple\.com$/, // Safari
+  /(^|\.)notify\.windows\.com$/, // Edge
+];
+
 const isPushUrl = (value: unknown) => {
   try {
-    return typeof value === 'string' && value.length < 1000 && new URL(value).protocol === 'https:';
+    if (typeof value !== 'string' || value.length >= 1000) return false;
+    const u = new URL(value);
+    return u.protocol === 'https:' && PUSH_HOSTS.some((host) => host.test(u.hostname));
   } catch {
     return false;
   }
 };
+
+// Send in small batches so a long list can't open hundreds of requests at once.
+const BATCH = 50;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -85,17 +100,22 @@ Deno.serve(async (req) => {
 
       let sent = 0;
       const expired: number[] = [];
-      await Promise.all(
-        (subs || []).map(async (s) => {
-          try {
-            await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
-            sent += 1;
-          } catch (err) {
-            const code = (err as { statusCode?: number }).statusCode;
-            if (code === 404 || code === 410) expired.push(s.id);
-          }
-        })
-      );
+      const list = subs || [];
+      for (let i = 0; i < list.length; i += BATCH) {
+        await Promise.all(
+          list.slice(i, i + BATCH).map(async (s) => {
+            // Rows saved before the host check existed: drop anything that isn't a real push service.
+            if (!isPushUrl(s.endpoint)) return expired.push(s.id);
+            try {
+              await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400 });
+              sent += 1;
+            } catch (err) {
+              const code = (err as { statusCode?: number }).statusCode;
+              if (code === 404 || code === 410) expired.push(s.id);
+            }
+          })
+        );
+      }
       if (expired.length) await db.from('push_subscriptions').delete().in('id', expired);
       return json({ ok: true, sent, removed: expired.length });
     }
