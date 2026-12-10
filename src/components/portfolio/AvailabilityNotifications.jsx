@@ -13,10 +13,14 @@ export default function AvailabilityNotifications() {
   const supported = typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 
   useEffect(() => {
-    if (!supported || Notification.permission !== 'granted') return;
+    if (!supported || !supabase || !import.meta.env.VITE_VAPID_PUBLIC_KEY || Notification.permission !== 'granted') return;
     navigator.serviceWorker.getRegistration('/sw.js').then(async registration => {
       const subscription = await registration?.pushManager.getSubscription();
-      if (subscription) setState('done');
+      if (!subscription) return;
+      const { error } = await supabase.functions.invoke('commission-notifications', {
+        body: { action: 'subscribe', subscription: subscription.toJSON() }
+      });
+      if (!error) setState('done');
     }).catch(() => {});
   }, [supported]);
 
