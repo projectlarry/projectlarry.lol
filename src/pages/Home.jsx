@@ -617,8 +617,12 @@ export default function Home() {
                     </div>
                   )}
                   <ScrollArea scrollRef={listScrollRef} className="md:max-h-[calc(100dvh-300px)]">
-                    {q && shown.length === 0 && (
-                      <p className="px-3 py-6 text-sm text-[#636368]">{favoritesOnly ? "You haven’t saved any favorites yet." : `No projects match “${query.trim()}”.`}</p>
+                    {shown.length === 0 && (q || favoritesOnly) && (
+                      <p className="px-3 py-6 text-sm text-[#636368]">
+                        {favoritesOnly && favoriteIds.length === 0
+                          ? "You haven’t saved any favorites yet."
+                          : q ? `No projects match “${query.trim()}”.` : "No saved favorites are available in this list."}
+                      </p>
                     )}
                     <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} favoriteIds={favoriteIds} compareIds={compareIds} compareMode={compareMode} onFavorite={toggleFavorite} onCompare={toggleCompare} />
                   </ScrollArea>
