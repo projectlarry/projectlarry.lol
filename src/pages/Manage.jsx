@@ -261,7 +261,6 @@ export default function Manage() {
     setMessage('');
 
     const form = new FormData(e.currentTarget);
-    const previousSlotsOpen = Number(content.slots_open || 0);
 
     try {
       const audioFile = form.get('musicFile');
@@ -342,11 +341,6 @@ export default function Manage() {
     else {
       setContent(updated);
       setMessage('Website settings saved.');
-      if (previousSlotsOpen <= 0 && Number(updated.slots_open) > 0) {
-        const { error: notifyError } = await supabase.functions.invoke('commission-notifications', { body: { action: 'notify' } });
-        if (notifyError) setMessage('Settings saved. Push notifications could not be sent: ' + notifyError.message);
-        else setMessage('Website settings saved. Commission availability notifications sent.');
-      }
     }
     } catch (error) {
       setMessage(error.message || 'Audio upload failed.');
