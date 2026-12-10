@@ -23,7 +23,6 @@ import { preloadImage } from '@/lib/preload';
 import { lastUpdated } from '@/lib/updated';
 import AvailabilityNotifications from '@/components/portfolio/AvailabilityNotifications';
 
-// On desktop, shrinks the page content so it all fits in the window without scrolling.
 function ProjectComparisonPreview({ projects, onRemove, onOpen, mobile = false }) {
   return (
     <div className={mobile ? "mt-5 md:hidden" : "w-full"}>
@@ -72,6 +71,7 @@ function ProjectComparisonPreview({ projects, onRemove, onOpen, mobile = false }
   );
 }
 
+// On desktop, shrinks the page content so it all fits in the window without scrolling.
 function useFitToHeight() {
   const boxRef = useRef(null);
   const contentRef = useRef(null);
