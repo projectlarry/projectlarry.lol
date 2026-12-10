@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 function decodeKey(value) {
@@ -11,6 +11,14 @@ export default function AvailabilityNotifications() {
   const [state, setState] = useState('idle');
   const [message, setMessage] = useState('');
   const supported = typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+
+  useEffect(() => {
+    if (!supported || Notification.permission !== 'granted') return;
+    navigator.serviceWorker.getRegistration('/sw.js').then(async registration => {
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) setState('done');
+    }).catch(() => {});
+  }, [supported]);
 
   async function enable() {
     if (!supported || !supabase || !import.meta.env.VITE_VAPID_PUBLIC_KEY) {
@@ -47,12 +55,17 @@ export default function AvailabilityNotifications() {
 
   if (!supported) return null;
   return (
-    <div className="mt-2">
-      <button type="button" onClick={enable} disabled={state === 'loading' || state === 'done'} className="flex items-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.035] px-3 py-2 text-xs text-[#C7C7CC] transition hover:border-white/20 hover:bg-white/[0.07] disabled:opacity-60">
-        <i className="bi bi-bell" aria-hidden="true" />
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={enable}
+        disabled={state === 'loading' || state === 'done'}
+        className="flex items-center gap-1.5 py-1 text-[11px] text-[#77777D] transition hover:text-[#F5F5F7] disabled:cursor-default disabled:opacity-80"
+      >
+        <i className={`bi ${state === 'done' ? 'bi-bell-fill' : 'bi-bell'} text-[10px]`} aria-hidden="true" />
         {state === 'loading' ? 'Enabling notifications…' : state === 'done' ? 'Notifications enabled' : 'Notify me when commissions open'}
       </button>
-      {message && <p className="mt-2 max-w-xs text-[11px] leading-relaxed text-[#8E8E93]">{message}</p>}
+      {message && <p className="mt-1 max-w-xs text-[10px] leading-relaxed text-[#8E8E93]">{message}</p>}
     </div>
   );
 }
