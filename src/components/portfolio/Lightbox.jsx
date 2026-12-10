@@ -185,9 +185,9 @@ function KeyHints({ video, browse, box }) {
           style={box}
           className="pointer-events-none absolute z-20 flex justify-center"
         >
-          <div className="flex items-center gap-1 whitespace-nowrap rounded-full bg-black/60 p-1 text-xs font-medium text-white/80 backdrop-blur-md">
+          <div className="flex items-center gap-1 whitespace-nowrap rounded-xl bg-[#1C1C1E] px-2 py-1.5 text-xs font-medium text-[#F5F5F7] shadow-xl shadow-black/60">
             {items.map(([keys, label]) => (
-              <span key={label} className="flex h-8 items-center gap-2 rounded-full px-2">
+              <span key={label} className="flex h-7 items-center gap-2 rounded-lg px-2">
                 <span className="flex items-center gap-1">
                   {keys.map((k) => (
                     <Kbd key={k}>{k}</Kbd>
