@@ -57,6 +57,8 @@ function ProjectComparisonView({ projects, onClose, onRemove, onOpen }) {
             <button type="button" onClick={() => onOpen(project)} aria-label={`Open ${project.title}`} className="group relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl bg-[#111113] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/60">
               {project.image ? (
                 <img src={project.image} alt={project.title} className="h-full max-h-[68vh] w-full object-contain" />
+              ) : project.video ? (
+                <ProjectThumb image={project.image} video={project.video} title={project.title} />
               ) : (
                 <span className="px-6 text-center text-xs text-[#77777D]">{project.video ? "Video preview unavailable" : "No preview available"}</span>
               )}
@@ -574,7 +576,7 @@ export default function Home() {
                     <span className="text-[#38383D]">·</span>
                     {compareMode ? (
                       <>
-                        <span className="text-[11px] text-[#77777D]">{compareIds.length === 2 ? "2 of 2 selected" : `Select one more · ${compareIds.length}/2`}</span>
+                        <span className="text-[11px] text-[#77777D]">{compareIds.length === 2 ? "2 of 2 selected" : compareIds.length === 0 ? "Select two projects · 0/2" : "Select one more · 1/2"}</span>
                         {compareIds.length === 2 && <button type="button" onClick={() => { setCompareMode(false); setComparisonOpen(true); }} className="text-[11px] text-[#F5F5F7] hover:text-white">View comparison</button>}
                         <button type="button" onClick={() => { setCompareMode(false); setCompareIds([]); }} className="ml-auto text-[11px] text-[#77777D] transition hover:text-white">Cancel</button>
                       </>
@@ -637,7 +639,7 @@ export default function Home() {
                   </ScrollArea>
                   {updated && <p className="mt-2 px-3 text-[11px] text-[#636368] md:hidden">Updated {updated}</p>}
                   {compareMode && compareIds.length < 2 && (
-                    <p className="mt-3 px-1 text-[11px] text-[#77777D] md:hidden">Select one more project to compare.</p>
+                    <p className="mt-3 px-1 text-[11px] text-[#77777D] md:hidden">{compareIds.length === 0 ? "Select two projects to compare." : "Select one more project to compare."}</p>
                   )}
                   {activeProject && shown.length > 0 && (
                     <motion.div
