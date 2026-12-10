@@ -28,3 +28,15 @@ The other project titles are already listed in `src/data/defaults.js`. Add each 
 ## Remaining externally hosted assets
 
 The original export did not include the profile/checkmark icons, payment icons, or background music. The current static content retains their original public media URLs where available. To make every asset fully independent of Base44 hosting, add the original files locally and update `src/data/defaults.js` and the Discord icon reference in `src/pages/Home.jsx`.
+
+## Commission notifications (optional)
+
+Visitors can tap the bell next to "Commission slots full" to get a browser notification when a slot opens. Saving the Manage page with slots going from full (or hidden) to open sends it. The message is built from the site name, site icon and slot counts saved on the Manage page. The bell stays hidden until all of this is set up:
+
+1. Run the new `push_subscriptions` part of `supabase/setup.sql` in the Supabase SQL editor.
+2. Make a VAPID key pair: `npx web-push generate-vapid-keys`.
+3. Set the edge function secrets: `supabase secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... SITE_ORIGIN=https://projectlarry.lol`.
+4. Deploy the function: `supabase functions deploy commission-notifications --no-verify-jwt`.
+5. Add the public key as `VITE_VAPID_PUBLIC_KEY` wherever the site is built (a GitHub Actions secret for the Pages workflow, or a Vercel environment variable), then rebuild.
+
+On iPhone and iPad, web push only works after the site is added to the Home Screen, so the bell doesn't show in a normal Safari tab there.

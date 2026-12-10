@@ -17,10 +17,12 @@ import { peekVideoThumb } from '@/lib/videoThumb';
 import IntroOverlay from '@/components/portfolio/IntroOverlay';
 import DiscordStatus from '@/components/portfolio/DiscordStatus';
 import LocalTime from '@/components/portfolio/LocalTime';
+import CommissionAlert from '@/components/portfolio/CommissionAlert';
 import { usePortfolioData } from '@/hooks/usePortfolioData';
 import { createFader } from '@/lib/audioFade';
 import { preloadImage } from '@/lib/preload';
 import { lastUpdated } from '@/lib/updated';
+import { useFavorites } from '@/lib/favorites';
 
 // On desktop, shrinks the page content so it all fits in the window without scrolling.
 function useFitToHeight() {
@@ -195,10 +197,14 @@ export default function Home() {
   const pageRef = useRef(null);
   const listScrollRef = useRef(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [favorites, toggleFavorite] = useFavorites();
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const q = query.trim().toLowerCase();
   const shown = useMemo(
-    () => (q ? projects.filter((p) => (p.title || '').toLowerCase().includes(q)) : projects),
-    [projects, q]
+    () => projects.filter((p) =>
+      (!q || (p.title || '').toLowerCase().includes(q)) && (!favoritesOnly || favorites.includes(p.id))
+    ),
+    [projects, q, favoritesOnly, favorites]
   );
   const closeSearch = () => {
     setSearchOpen(false);
@@ -440,6 +446,7 @@ export default function Home() {
               {Number(content.slots_open) > 0
                 ? `${content.slots_open} of ${content.slots_total} commission slots open`
                 : 'Commission slots full'}
+              {Number(content.slots_open) <= 0 && <CommissionAlert />}
             </div>
           )}
 
@@ -471,10 +478,22 @@ export default function Home() {
             ))}
             {tab === 'work' && (
               <button
+                onClick={() => setFavoritesOnly((on) => !on)}
+                aria-label="Show favorites only"
+                aria-pressed={favoritesOnly}
+                data-tip={favoritesOnly ? 'Showing favorites' : 'Favorites'}
+                data-tip-text={favoritesOnly ? 'Click to show every project again.' : 'Shows only the projects you favorited.'}
+                className={`ml-auto py-1 transition-colors duration-200 ${favoritesOnly ? 'text-[#F5F5F7]' : 'text-[#636368] hover:text-white/80'}`}
+              >
+                <i className={`bi ${favoritesOnly ? 'bi-heart-fill' : 'bi-heart'} text-[11px]`} aria-hidden="true" />
+              </button>
+            )}
+            {tab === 'work' && (
+              <button
                 onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
                 aria-label="Search projects"
                 data-tip="Search" data-tip-text="Or press / (or just start typing)."
-                className={`ml-auto py-1 transition-colors duration-200 ${searchOpen ? 'text-[#F5F5F7]' : 'text-[#636368] hover:text-white/80'}`}
+                className={`py-1 transition-colors duration-200 ${searchOpen ? 'text-[#F5F5F7]' : 'text-[#636368] hover:text-white/80'}`}
               >
                 <i className="bi bi-search text-[11px]" aria-hidden="true" />
               </button>
@@ -526,10 +545,14 @@ export default function Home() {
                     </div>
                   )}
                   <ScrollArea scrollRef={listScrollRef} className="md:max-h-[calc(100dvh-300px)]">
-                    {q && shown.length === 0 && (
-                      <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
+                    {shown.length === 0 && (q || favoritesOnly) && (
+                      <p className="px-3 py-6 text-sm text-[#636368]">
+                        {q
+                          ? `No ${favoritesOnly ? 'favorites' : 'projects'} match “${query.trim()}”.`
+                          : 'No favorites yet. Open a project and tap the heart to save it here.'}
+                      </p>
                     )}
-                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} favorites={favorites} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
                   </ScrollArea>
                   {updated && <p className="mt-2 px-3 text-[11px] text-[#636368] md:hidden">Updated {updated}</p>}
                   {activeProject && shown.length > 0 && (
@@ -648,6 +671,8 @@ export default function Home() {
             onClose={closeLightbox}
             onShare={shareProject}
             shared={shared}
+            onFavorite={() => toggleFavorite(lightbox.id)}
+            favorited={favorites.includes(lightbox.id)}
             playing={playing}
             onPlayingChange={viewable.length > 1 ? setPlaying : undefined}
             onPrev={viewable.length > 1 ? () => stepProject(-1) : undefined}

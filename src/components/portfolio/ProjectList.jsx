@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { newTimeLeft } from '@/lib/newTag';
 
 // intro: 'wait' keeps rows invisible behind the welcome screen, 'play' fades them in one by one.
-export default function ProjectList({ intro, projects, featuredId, newTags, activeId, onSelect, onOpen }) {
+export default function ProjectList({ intro, projects, featuredId, newTags, favorites, activeId, onSelect, onOpen }) {
   const introClass = intro === 'play' ? 'list-in' : intro === 'wait' ? 'opacity-0' : '';
   const introStyle = (i) => (intro === 'play' ? { animationDelay: `${250 + Math.min(i, 14) * 55}ms` } : undefined);
   return (
@@ -35,6 +35,9 @@ export default function ProjectList({ intro, projects, featuredId, newTags, acti
               <span className="truncate">{project.title}</span>
               {newTimeLeft(newTags?.[project.id]) > 0 && (
                 <span className="shrink-0 rounded-full bg-[#F5F5F7] px-1.5 text-[10px] font-semibold leading-4 text-[#0A0A0B]">New</span>
+              )}
+              {favorites?.includes(project.id) && (
+                <i className="bi bi-heart-fill shrink-0 text-[11px]" data-tip="Favorite" data-tip-text="You saved this one." aria-label="Favorite" />
               )}
               {project.video && (
                 <i
