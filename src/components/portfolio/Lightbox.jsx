@@ -269,7 +269,7 @@ export default function Lightbox({ id, onClose, onPrev, onNext, onShare, shared,
       <KeyHints video={!!media.video} browse={!!onNext} box={box} />
       <div data-toolbar onClick={(e) => e.stopPropagation()} className="absolute left-3 top-3 z-10 flex gap-2">
         {onToggleFavorite && (
-          <button onClick={onToggleFavorite} className={tool} aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'} data-tip={isFavorite ? 'Favorited' : 'Add to favorites'} data-tip-text="Save this project to your favorites on this device.">
+          <button onClick={onToggleFavorite} className={tool} aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={!!isFavorite} data-tip={isFavorite ? 'Favorited' : 'Add to favorites'} data-tip-text="Save this project to your favorites on this device.">
             <i className={`bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} text-sm`} aria-hidden="true" />
           </button>
         )}
