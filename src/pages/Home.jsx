@@ -550,7 +550,7 @@ export default function Home() {
                     {q && shown.length === 0 && (
                       <p className="px-3 py-6 text-sm text-[#636368]">No projects match “{query.trim()}”.</p>
                     )}
-                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} />
+                    <ProjectList intro={intro} projects={shown} featuredId={content.featured} newTags={content.new_tags} activeId={activeId} onSelect={setActiveId} onOpen={openProject} favoriteIds={favoriteIds} compareIds={compareIds} onFavorite={toggleFavorite} onCompare={toggleCompare} />
                   </ScrollArea>
                   {updated && <p className="mt-2 px-3 text-[11px] text-[#636368] md:hidden">Updated {updated}</p>}
                   {activeProject && shown.length > 0 && (
