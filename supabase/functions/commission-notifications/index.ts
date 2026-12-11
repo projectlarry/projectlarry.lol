@@ -106,10 +106,14 @@ Deno.serve(async (req) => {
 
       const site = Deno.env.get('SITE_ORIGIN') || '/';
       const payload = JSON.stringify({
-        title: content.site_name || 'Commissions are open',
-        body: test ? 'Test notification. Commission notifications are working.' : `${open} of ${total} commission slots open`,
+        title: test ? 'Test notification' : 'Commission slots are open',
+        body: test
+          ? 'Commission notifications are working.'
+          : `${open} of ${total} ${total === 1 ? 'slot' : 'slots'} open. Grab one before they're gone.`,
         icon: content.site_icon || undefined,
         url: site,
+        // "Message on Discord" button, from the Discord link saved on the Manage page.
+        discord: /^https:\/\//.test(content.discord_link || '') ? content.discord_link : undefined,
       });
 
       webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') || Deno.env.get('SITE_ORIGIN') || 'https://projectlarry.lol', publicKey, privateKey);

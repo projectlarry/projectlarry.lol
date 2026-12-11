@@ -11,13 +11,20 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       icon: data.icon || undefined,
       tag: 'commission-slots',
-      data: { url: data.url || '/' },
+      // Stays on screen until dismissed.
+      requireInteraction: true,
+      actions: data.discord ? [{ action: 'discord', title: 'Message on Discord' }] : [],
+      data: { url: data.url || '/', discord: data.discord },
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if (event.action === 'discord' && event.notification.data?.discord) {
+    event.waitUntil(clients.openWindow(event.notification.data.discord));
+    return;
+  }
   const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
