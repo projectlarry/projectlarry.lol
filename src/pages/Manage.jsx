@@ -63,6 +63,7 @@ export default function Manage() {
   // The settings form only shows once the saved settings have loaded, so it never saves the defaults over them.
   const [contentLoaded, setContentLoaded] = useState(false);
   const [testingAlert, setTestingAlert] = useState(false);
+  const [testResult, setTestResult] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [tab, setTab] = useState('projects');
@@ -814,16 +815,22 @@ export default function Manage() {
                   disabled={testingAlert}
                   onClick={async () => {
                     setTestingAlert(true);
+                    setTestResult('');
                     try {
-                      setMessage(`Test sent. ${describeSend(await sendCommissionAlert(true))}`);
+                      setTestResult(`Test sent. ${describeSend(await sendCommissionAlert(true))}`);
                     } catch (error) {
-                      setMessage(`Test notification failed: ${error.message}`);
+                      setTestResult(`Test notification failed: ${error.message}`);
                     }
                     setTestingAlert(false);
                   }}
                 >
                   {testingAlert ? 'Sending...' : 'Send test notification'}
                 </button>
+              )}
+              {testResult && (
+                <div className="mt-3 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm text-[#C7C7CC]">
+                  {testResult}
+                </div>
               )}
             </div>
 
