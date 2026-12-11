@@ -88,4 +88,6 @@ create table if not exists public.push_subscriptions (
 alter table public.push_subscriptions enable row level security;
 -- Newer Supabase projects don't grant table access to service_role automatically.
 grant select, insert, update, delete on public.push_subscriptions to service_role;
+-- The commission-notifications function reads the site name, icon and slot counts from here.
+grant select on public.site_content to service_role;
 grant usage, select on all sequences in schema public to service_role;
